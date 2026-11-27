@@ -25,17 +25,45 @@ public final class SnagBattleActions {
         cancelInvalidItems(responses);
 
         var request = actor.getRequest();
-        if (request == null || request.getWait() || request.getActive() == null
-                || request.getActive().isEmpty() || request.getForceSwitch().contains(true)) return;
+        boolean moveRequest = request != null && !request.getWait() && request.getActive() != null
+                && !request.getActive().isEmpty() && !request.getForceSwitch().contains(true);
 
+        // ABA 1.5 validates a flat copy but serializes these per-slot choices directly.
+        if (actor instanceof MultiAttackResponses multi) {
+            var slots = multi.shadowedhearts$getMultiAttackResponses();
+            for (int slot = 0; slot < slots.size(); slot++) {
+                var choices = slots.get(slot);
+                if (choices.isEmpty()) continue;
+                boolean captured = moveRequest && isCapturedShadow(actor, slot);
+                var primary = choices.getFirst();
+                if (refundInvalidItem(primary) || (captured && requiresActivePokemon(primary))) {
+                    choices.set(0, PassActionResponse.INSTANCE);
+                }
+                // ABA only accepts moves as extra actions. A cancelled extra cannot become a pass.
+                var extras = choices.subList(1, choices.size());
+                if (captured) {
+                    extras.forEach(RCTItemDebit::refund);
+                    extras.clear();
+                } else {
+                    extras.removeIf(SnagBattleActions::refundInvalidItem);
+                }
+            }
+            return;
+        }
+        if (!moveRequest) return;
         var active = actor.getActivePokemon();
         for (int slot = 0; slot < Math.min(active.size(), responses.size()); slot++) {
-            var member = active.get(slot).getBattlePokemon();
-            if (member != null && member.getGone() && member.getEffectedPokemon().getAspects().contains(SHAspects.SHADOW)
-                    && requiresActivePokemon(responses.get(slot))) {
+            if (isCapturedShadow(actor, slot) && requiresActivePokemon(responses.get(slot))) {
                 responses.set(slot, PassActionResponse.INSTANCE);
             }
         }
+    }
+
+    private static boolean isCapturedShadow(BattleActor actor, int slot) {
+        var active = actor.getActivePokemon();
+        if (slot >= active.size()) return false;
+        var member = active.get(slot).getBattlePokemon();
+        return member != null && member.getGone() && member.getEffectedPokemon().getAspects().contains(SHAspects.SHADOW);
     }
 
     private static boolean requiresActivePokemon(ShowdownActionResponse response) {
@@ -47,10 +75,13 @@ public final class SnagBattleActions {
 
     private static void cancelInvalidItems(List<ShowdownActionResponse> responses) {
         for (int index = 0; index < responses.size(); index++) {
-            if (responses.get(index) instanceof BagItemActionResponse item && item.getTarget().getGone()) {
-                RCTItemDebit.refund(item);
-                responses.set(index, PassActionResponse.INSTANCE);
-            }
+            if (refundInvalidItem(responses.get(index))) responses.set(index, PassActionResponse.INSTANCE);
         }
+    }
+
+    private static boolean refundInvalidItem(ShowdownActionResponse response) {
+        if (!(response instanceof BagItemActionResponse item) || !item.getTarget().getGone()) return false;
+        RCTItemDebit.refund(item);
+        return true;
     }
 }

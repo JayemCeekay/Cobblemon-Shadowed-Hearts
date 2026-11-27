@@ -96,6 +96,7 @@
     "MixinAuraReaderEquip",
     "MixinAuraLockedPokemonDespawn",
     "MixinBattleActorSnagActions",
+    "asymmetric.MultiAttackResponsesAccessor",
     "MixinBattleCaptureAction",
     "MixinBattleHeartGaugeActivation",
     "MixinBattlePokemon",

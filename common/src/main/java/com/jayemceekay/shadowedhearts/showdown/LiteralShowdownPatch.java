@@ -27,7 +27,7 @@ record LiteralShowdownPatch(String id, String anchor, String original, String re
         // Accept only complete, explicitly supported source blocks. Count all variants
         // together so a file containing multiple candidate implementations is rejected.
         Pattern before = Pattern.compile(Stream.concat(Stream.of(original), alternatives.stream())
-                .map(source -> "(?:" + literal(source).pattern() + ")")
+                .map(this::originalPattern)
                 .collect(Collectors.joining("|")));
         Pattern after = literal(replacement);
         long targets = literal(anchor).matcher(content).results().count();
@@ -63,6 +63,15 @@ record LiteralShowdownPatch(String id, String anchor, String original, String re
             Files.writeString(path, result.content(), StandardCharsets.UTF_8);
         }
         return result;
+    }
+
+    private String originalPattern(String source) {
+        String block = literal(source).pattern();
+        if (!replacement.startsWith(source + "\n")) return block;
+        // An insertion keeps the original prefix. Its first added line marks an
+        // existing insertion, even if another mod has since edited its body.
+        String firstAddedLine = replacement.substring(source.length() + 1).lines().findFirst().orElseThrow();
+        return block + "(?!\\r?\\n" + literal(firstAddedLine).pattern() + ")";
     }
 
     private static Pattern literal(String source) {

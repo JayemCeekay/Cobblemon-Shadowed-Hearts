@@ -50,7 +50,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Typed adapter for the published Raid Dens 0.14.1 API, loaded only through the version-gated façade. */
+/** Uses the Raid Dens API shared by 0.14.1 and 0.14.4. */
 public final class RaidDensMoonwoundAdapter {
     public static final ResourceLocation BOSS = ResourceLocation.fromNamespaceAndPath("shadowedhearts", "moonwound_resonant");
     public static final String KEY = MoonwoundRaidIntegration.ENCOUNTER_KEY;

@@ -4,7 +4,7 @@ import dev.architectury.platform.Platform;
 import com.cobblemon.mod.common.battles.runner.ShowdownService;
 import com.cobblemon.mod.common.battles.runner.graal.GraalShowdownService;
 
-/** SOS 1.3.0's interpreter reserves the wild partner slot and performs its send-out in a turn dispatch. */
+/** Supported SOS interpreters reserve a wild partner slot and send out the responder in a turn dispatch. */
 public final class CraterSosCompatibility {
     public static final String MOD_ID = "sosencounters";
     public static final String VERSION = "1.3.0+1.21.1";
@@ -13,7 +13,7 @@ public final class CraterSosCompatibility {
     private CraterSosCompatibility() {}
 
     public static boolean supports(String version) {
-        return VERSION.equals(version);
+        return VERSION.equals(version) || "1.3.2+1.21.1".equals(version);
     }
 
     public static boolean installed() {

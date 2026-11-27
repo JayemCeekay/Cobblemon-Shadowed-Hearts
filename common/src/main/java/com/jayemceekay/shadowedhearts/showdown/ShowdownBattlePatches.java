@@ -183,22 +183,19 @@ final class ShowdownBattlePatches {
                 for (const rule of this.ruleTable.keys()) {
             """.stripTrailing());
 
+    // Asymmetric Battles adds its own cases at the start of this switch.
+    private static final String CHOICE_DISPATCH = """
+                  let [choiceType, data] = import_lib.Utils.splitFirst(choiceString.trim(), " ");
+                  data = data.trim();
+                  switch (choiceType) {
+            """;
     static final LiteralShowdownPatch CALL_CHOICE = new LiteralShowdownPatch(
-            "side.callChoice", "      switch (choiceType) {", """
-                  data = data.trim();
-                  switch (choiceType) {
-                    case "move":
-                      const original = data;
-            """.stripTrailing(), """
-                  data = data.trim();
-                  switch (choiceType) {
+            "side.callChoice", "      switch (choiceType) {", CHOICE_DISPATCH.stripTrailing(), CHOICE_DISPATCH + """
                     case "call":
                       const index = this.getChoiceIndex();
                       if (index >= this.active.length) return this.emitChoiceError("Can't call: All Pokemon have already acted");
                       this.choice.actions.push({choice: "call", pokemon: this.active[index]});
                       break;
-                    case "move":
-                      const original = data;
             """.stripTrailing());
 
     static final LiteralShowdownPatch CALL_ORDER = new LiteralShowdownPatch(

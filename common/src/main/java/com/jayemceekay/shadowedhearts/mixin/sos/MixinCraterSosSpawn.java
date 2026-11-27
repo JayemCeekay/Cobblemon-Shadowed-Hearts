@@ -37,7 +37,8 @@ public abstract class MixinCraterSosSpawn {
     @Inject(method = "postActionEffect", at = @At("RETURN"))
     private void shadowedhearts$resumeAfterCall(PokemonBattle battle, CallbackInfo ci) {
         if (pokemon == null || !CraterRescueActors.isHowl(pokemon.getEffectedPokemon())) return;
-        // Insertion resumes Showdown on success. A veto or obstructed landing leaves the turn paused.
+        // 1.3.0 can leave the turn paused after a veto or obstructed landing. The command checks
+        // the caller, paused state and turn, including when 1.3.2 already sent its own continueturn.
         int turn = battle.getTurn();
         battle.dispatch(() -> {
             if (!battle.getEnded()) battle.writeShowdownAction(">shcraterhowl resume " + pokemon.getUuid() + " " + turn);
@@ -45,8 +46,9 @@ public abstract class MixinCraterSosSpawn {
         });
     }
 
-    @WrapOperation(method = "lambda$postActionEffect$7", at = @At(value = "INVOKE",
-            target = "Lcom/necro/sos/encounters/common/api/SOSManager;rollSpawn"))
+    // SOS 1.3.2 moved the spawn dispatch from postActionEffect into runActionEffect.
+    @WrapOperation(method = {"lambda$postActionEffect$7", "lambda$runActionEffect$8"}, at = @At(value = "INVOKE",
+            target = "Lcom/necro/sos/encounters/common/api/SOSManager;rollSpawn"), require = 1, allow = 1)
     private Pokemon shadowedhearts$chooseResponder(@Coerce Object manager, ServerPlayer player, PokemonEntity caller,
                                                     PokemonBattle battle, Operation<Pokemon> original) {
         shadowedhearts$craterCall = CraterRescueActors.site(caller.getPokemon()) != null;
@@ -57,8 +59,8 @@ public abstract class MixinCraterSosSpawn {
         return responder != null ? responder : caller.getPokemon();
     }
 
-    @WrapOperation(method = "lambda$postActionEffect$7", at = @At(value = "INVOKE",
-            target = "Lcom/cobblemon/mod/common/pokemon/Pokemon;sendOut"))
+    @WrapOperation(method = {"lambda$postActionEffect$7", "lambda$runActionEffect$8"}, at = @At(value = "INVOKE",
+            target = "Lcom/cobblemon/mod/common/pokemon/Pokemon;sendOut"), require = 1, allow = 1)
     private PokemonEntity shadowedhearts$landInCrater(Pokemon pokemon, ServerLevel level, Vec3 pos, IllusionEffect illusion,
                                                        Function1<PokemonEntity, Unit> callback, Operation<PokemonEntity> original,
                                                        PokemonBattle battle) {
@@ -66,8 +68,8 @@ public abstract class MixinCraterSosSpawn {
         return original.call(pokemon, level, pos, illusion, callback);
     }
 
-    @WrapOperation(method = "lambda$postActionEffect$7", at = @At(value = "INVOKE",
-            target = "Lcom/cobblemon/mod/common/entity/pokemon/PokemonEntity;setBattleId(Ljava/util/UUID;)V"))
+    @WrapOperation(method = {"lambda$postActionEffect$7", "lambda$runActionEffect$8"}, at = @At(value = "INVOKE",
+            target = "Lcom/cobblemon/mod/common/entity/pokemon/PokemonEntity;setBattleId(Ljava/util/UUID;)V"), require = 1, allow = 1)
     private void shadowedhearts$registerJoinedResponder(PokemonEntity entity, UUID id, Operation<Void> original,
                                                         PokemonBattle battle) {
         original.call(entity, id);

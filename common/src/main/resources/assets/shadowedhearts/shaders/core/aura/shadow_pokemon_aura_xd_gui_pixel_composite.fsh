@@ -20,6 +20,6 @@ void main() {
     vec2 sampleUv = sourcePixelCenter / safeScreenSize;
 
     vec4 densityData = texture(Sampler0, sampleUv);
-    fragColor = shadowPokemonAuraXdFaithfulStyle(densityData);
+    fragColor = shadowPokemonAuraXdStyle(densityData);
     if (fragColor.a < 0.001) discard;
 }

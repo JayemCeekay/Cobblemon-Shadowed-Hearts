@@ -12,7 +12,7 @@ public enum AuraStyleDefault {
         return switch (this) {
             case SIGNATURE -> AuraStyleSelection.SIGNATURE;
             case COLOSSEUM -> AuraStyleSelection.COLOSSEUM;
-            case XD -> AuraStyleSelection.XD_FAITHFUL;
+            case XD -> AuraStyleSelection.XD;
             case RANDOM -> rolledStyle == null || rolledStyle == AuraStyleSelection.DEFAULT
                     ? AuraStyleSelection.SIGNATURE : rolledStyle;
         };

@@ -22,20 +22,20 @@ public final class ShadowAuraStyleProfiles {
             ColosseumAuraProfile.INSTANCE;
 
     /** Continuous curling ribbons over a light regional haze. Legacy burst tuning is retained for compatibility. */
-    public static final ShadowAuraStyleProfile XD_FAITHFUL =
+    public static final ShadowAuraStyleProfile XD =
             XdAuraProfile.INSTANCE;
 
     private static final Map<ShadowAuraStyle, ShadowAuraStyleProfile> BY_STYLE =
             Map.of(
                     ShadowAuraStyle.SIGNATURE, SIGNATURE,
                     ShadowAuraStyle.COLOSSEUM, COLOSSEUM,
-                    ShadowAuraStyle.XD_FAITHFUL, XD_FAITHFUL
+                    ShadowAuraStyle.XD, XD
             );
 
     private static final List<ShadowAuraStyleProfile> ALL = List.of(
             SIGNATURE,
             COLOSSEUM,
-            XD_FAITHFUL
+            XD
     );
 
     private ShadowAuraStyleProfiles() {}

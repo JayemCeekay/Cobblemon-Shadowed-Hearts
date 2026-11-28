@@ -107,9 +107,12 @@ public final class AuraStyleProperties {
         // Native loading can update aspects before persistentData is restored. The final initialization
         // projects the restored value; a missing temporary field must not break construction.
         var data = pokemon.getPersistentData();
-        if (data == null || pokemon.getUuid() == null
-                || AuraStyleRoll.storedStyle(data.getString(AuraStyleRoll.PERSISTENT_KEY)).isPresent()) return false;
-        data.putString(AuraStyleRoll.PERSISTENT_KEY, AuraStyleRoll.forPokemon(pokemon.getUuid()).serializedName());
+        if (data == null || pokemon.getUuid() == null) return false;
+        String stored = data.getString(AuraStyleRoll.PERSISTENT_KEY);
+        String canonical = AuraStyleRoll.storedStyle(stored)
+                .orElseGet(() -> AuraStyleRoll.forPokemon(pokemon.getUuid())).serializedName();
+        if (canonical.equals(stored)) return false;
+        data.putString(AuraStyleRoll.PERSISTENT_KEY, canonical);
         return true;
     }
 
@@ -132,7 +135,7 @@ public final class AuraStyleProperties {
         AuraStyleSelection selected = null;
         for (String aspect : aspects) {
             AuraStyleSelection candidate = AuraStyleSelection.fromAspect(aspect).orElse(null);
-            if (candidate == AuraStyleSelection.XD_FAITHFUL) return Optional.of(candidate);
+            if (candidate == AuraStyleSelection.XD) return Optional.of(candidate);
             if (candidate == AuraStyleSelection.COLOSSEUM
                     || (candidate == AuraStyleSelection.SIGNATURE && selected == null)) {
                 selected = candidate;

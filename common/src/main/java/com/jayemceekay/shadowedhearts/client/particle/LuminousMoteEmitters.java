@@ -103,7 +103,7 @@ public final class LuminousMoteEmitters {
     }
 
     private static boolean usesLuminousMotes(PokemonEntity pokemon) {
-        return resolvedStyle(pokemon) != ShadowAuraStyle.XD_FAITHFUL;
+        return resolvedStyle(pokemon) != ShadowAuraStyle.XD;
     }
 
     static double colosseumRate(double sourceSize) {

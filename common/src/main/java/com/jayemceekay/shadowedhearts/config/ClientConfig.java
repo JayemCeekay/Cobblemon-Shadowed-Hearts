@@ -122,7 +122,7 @@ public final class ClientConfig implements IClientConfig, ISoundConfig {
                     .translation("shadowedhearts.configuration.client.shadowAura.colosseumPixelation")
                     .defineEnum("colosseumPixelation", AuraPixelationStyle.SMOOTH);
             xdAuraPixelation = builder
-                    .comment("XD Gale of Darkness aura appearance in the world and menu previews: SMOOTH keeps the current appearance, PIXELATED adds a pixel grid, and CHUNKY uses larger texels. This is a local visual preference.")
+                    .comment("XD aura appearance in the world and menu previews: SMOOTH keeps the current appearance, PIXELATED adds a pixel grid, and CHUNKY uses larger texels. This is a local visual preference.")
                     .translation("shadowedhearts.configuration.client.shadowAura.xdPixelation")
                     .defineEnum("xdPixelation", AuraPixelationStyle.SMOOTH);
             builder.pop();

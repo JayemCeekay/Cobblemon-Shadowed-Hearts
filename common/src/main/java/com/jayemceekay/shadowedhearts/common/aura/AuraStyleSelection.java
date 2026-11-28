@@ -10,7 +10,7 @@ public enum AuraStyleSelection {
     DEFAULT("default", null),
     SIGNATURE("signature", SHAspects.AURA_STYLE_SIGNATURE),
     COLOSSEUM("colosseum", SHAspects.AURA_STYLE_COLOSSEUM),
-    XD_FAITHFUL("xd_faithful", SHAspects.AURA_STYLE_XD);
+    XD("xd", SHAspects.AURA_STYLE_XD);
 
     private final String serializedName;
     private final String aspectId;
@@ -32,6 +32,8 @@ public enum AuraStyleSelection {
     public static Optional<AuraStyleSelection> parse(String value) {
         if (value == null) return Optional.empty();
         String normalized = value.trim().toLowerCase(Locale.ROOT);
+        // Older Pokemon properties and stored rolls use this spelling.
+        if ("xd_faithful".equals(normalized)) return Optional.of(XD);
         for (AuraStyleSelection selection : values()) {
             if (selection.serializedName.equals(normalized)) {
                 return Optional.of(selection);

@@ -12,7 +12,7 @@ import com.jayemceekay.shadowedhearts.client.aura.shadow.style.ShadowAuraStylePr
 public final class XdAuraProfile {
     public static final ShadowAuraStyleProfile INSTANCE =
             new ShadowAuraStyleProfile(
-                    ShadowAuraStyle.XD_FAITHFUL,
+                    ShadowAuraStyle.XD,
                     new EmissionTuning(0.42f, 0.48f, 0.0f, 0.0f, 0.0f, 0.32f),
                     new PuffTuning(0.55f, 1.18f, 0.82f, 0.80f, 0.78f),
                     new PuffTuning(0.72f, 1.12f, 0.82f, 0.92f, 0.84f),

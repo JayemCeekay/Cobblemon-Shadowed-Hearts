@@ -133,7 +133,7 @@ final class ClassicAuraRegions {
         }
         float referenceScale = totalVolume > 0 ? (float) Math.sqrt(weightedScale / totalVolume) : .2f;
         float spread = Mth.clamp((totalArea / Math.max(.01f, largestArea) - 1) / 5, 0, 1);
-        boolean xd = style == ShadowAuraStyle.XD_FAITHFUL;
+        boolean xd = style == ShadowAuraStyle.XD;
         // Compact XD bodies still need a spanning field, independently of the
         // local thickness that keeps individual folds from becoming giant sheets.
         float envelopeFactor = xd ? .85f + .15f * spread : .32f + .68f * spread;

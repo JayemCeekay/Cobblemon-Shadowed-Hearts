@@ -8,7 +8,7 @@
     "dstalpha": "zero"
   },
   "vertex": "shadowedhearts:aura/shadow_pokemon_aura_pixel_composite",
-  "fragment": "shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_pixel_composite",
+  "fragment": "shadowedhearts:aura/shadow_pokemon_aura_xd_pixel_composite",
   "attributes": [ "Position", "UV0" ],
   "samplers": [
     { "name": "Sampler0" }

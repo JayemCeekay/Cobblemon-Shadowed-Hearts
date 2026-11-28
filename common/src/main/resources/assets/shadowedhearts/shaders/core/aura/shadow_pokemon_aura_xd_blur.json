@@ -8,7 +8,7 @@
     "dstalpha": "0"
   },
   "vertex": "shadowedhearts:aura/penumbra_blur",
-  "fragment": "shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_blur",
+  "fragment": "shadowedhearts:aura/shadow_pokemon_aura_xd_blur",
   "attributes": [ "Position", "UV0" ],
   "samplers": [
     { "name": "Sampler0" },

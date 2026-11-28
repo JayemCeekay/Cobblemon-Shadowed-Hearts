@@ -100,11 +100,6 @@ import static com.jayemceekay.shadowedhearts.client.aura.shadow.ShadowAuraModelG
  */
 public final class ShadowPokemonAuraSystem {
 
-    private static final ResourceLocation DENSITY_TEXTURE = ResourceLocation.fromNamespaceAndPath(
-            "shadowedhearts",
-            "textures/particle/shadow_pokemon_aura.png"
-    );
-
     private static final int FULLBRIGHT = 0x00F000F0;
     private static final int BONE_ANCHOR_CANDIDATE_MULTIPLIER = 4;
     private static final float BODY_CUBE_ANCHOR_BUDGET_FRACTION = 0.58f;
@@ -313,7 +308,7 @@ public final class ShadowPokemonAuraSystem {
 
         int depth = capture.renderedPartStack.size() + 1;
         RenderedPartSample sample = renderedPartSample(part, stack, capture.poseToWorldOffset);
-        boolean xdHidden = capture.state.style == ShadowAuraStyle.XD_FAITHFUL && (!part.visible || part.skipDraw);
+        boolean xdHidden = capture.state.style == ShadowAuraStyle.XD && (!part.visible || part.skipDraw);
         if (xdHidden) sample = new RenderedPartSample(sample.geometryWorld(), false, sample.hasChainableDescendant());
         RenderedPartNode parent = capture.renderedPartStack.isEmpty()
                 ? null
@@ -321,7 +316,7 @@ public final class ShadowPokemonAuraSystem {
 
         capture.classicGeometry.put(part, describeClassicPart(part, stack.last().pose(),
                 capture.poseToWorldOffset, parent == null ? null : parent.part, xdHidden));
-        if (capture.state.style == ShadowAuraStyle.XD_FAITHFUL) {
+        if (capture.state.style == ShadowAuraStyle.XD) {
             capture.xdSurfaceParts.put(part, captureXdSurfaces(part, stack.last().pose(), capture.poseToWorldOffset));
         }
 
@@ -681,7 +676,7 @@ public final class ShadowPokemonAuraSystem {
 
             int depth = capture.renderedPartStack.size() + 1;
             RenderedPartSample sample = renderedPartSample(part, canonicalStack, Vec3.ZERO);
-            boolean xdHidden = style == ShadowAuraStyle.XD_FAITHFUL && (!part.visible || part.skipDraw);
+            boolean xdHidden = style == ShadowAuraStyle.XD && (!part.visible || part.skipDraw);
             if (xdHidden) sample = new RenderedPartSample(sample.geometryWorld(), false, sample.hasChainableDescendant());
             RenderedPartNode parent = capture.renderedPartStack.isEmpty()
                     ? null
@@ -689,7 +684,7 @@ public final class ShadowPokemonAuraSystem {
 
             capture.classicGeometry.put(part, describeClassicPart(part, canonicalPose,
                     Vec3.ZERO, parent == null ? null : parent.part, xdHidden));
-            if (style == ShadowAuraStyle.XD_FAITHFUL) {
+            if (style == ShadowAuraStyle.XD) {
                 capture.xdSurfaceParts.put(part, captureXdSurfaces(part, canonicalPose, Vec3.ZERO));
             }
 
@@ -1477,7 +1472,7 @@ public final class ShadowPokemonAuraSystem {
         int[] viewport = new int[4];
         org.lwjgl.opengl.GL11.glGetIntegerv(org.lwjgl.opengl.GL11.GL_VIEWPORT, viewport);
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
-        for (ShadowAuraStyle style : List.of(ShadowAuraStyle.COLOSSEUM, ShadowAuraStyle.XD_FAITHFUL)) {
+        for (ShadowAuraStyle style : List.of(ShadowAuraStyle.COLOSSEUM, ShadowAuraStyle.XD)) {
             AuraPixelationStyle presentation = ShadowPokemonAuraFBO.pixelationStyle(style);
             if (presentation == AuraPixelationStyle.SMOOTH) continue;
             double size = Double.POSITIVE_INFINITY;
@@ -1715,7 +1710,7 @@ public final class ShadowPokemonAuraSystem {
         List<ClassicRegion> regions = rebuildClassicRegions(state, anchors);
         if (regions.isEmpty()) return;
         state.classicAnchorTick = particles.tickSerial;
-        boolean xd = state.style == ShadowAuraStyle.XD_FAITHFUL;
+        boolean xd = state.style == ShadowAuraStyle.XD;
         if (!xd) state.colosseumVolume = colosseumVolume(state, regions);
         if (state.lastClassicFrameTick == frame.tickCount) return;
         if (!ClientEffects.showAuraEmitters()) state.debugBirths = null;
@@ -2035,11 +2030,11 @@ public final class ShadowPokemonAuraSystem {
     private static void spawnClassicPuff(SourceState state, BoneAnchor anchor, ClassicRegion region, float strength,
                                          boolean mote, float modelSize, ParticleRuntime particles,
                                          ShadowAuraStyleProfile profile) {
-        if (state.style == ShadowAuraStyle.XD_FAITHFUL) {
+        if (state.style == ShadowAuraStyle.XD) {
             spawnXdCloud(state, region, strength, mote, modelSize, particles, profile);
             return;
         }
-        boolean xd = state.style == ShadowAuraStyle.XD_FAITHFUL;
+        boolean xd = state.style == ShadowAuraStyle.XD;
         Vec3 normal = region.normal(anchor);
         float local = region.envelopeScale;
         float rootPadding = local * (mote ? 0.22f : xd ? 0.26f : 0.12f);
@@ -2107,7 +2102,7 @@ public final class ShadowPokemonAuraSystem {
     }
 
     private static boolean isXdFlake(Puff puff) {
-        return puff.classic && puff.style == ShadowAuraStyle.XD_FAITHFUL && puff.type == PuffType.HOT_FLECK;
+        return puff.classic && puff.style == ShadowAuraStyle.XD && puff.type == PuffType.HOT_FLECK;
     }
 
     private static void spawnColosseumPlume(SourceState state, BoneAnchor anchor, ClassicRegion region, float strength,
@@ -2301,7 +2296,7 @@ public final class ShadowPokemonAuraSystem {
             while (wisps.hasNext()) {
                 WispParticle particle = wisps.next();
                 if (classicOnly && particle.style != ShadowAuraStyle.COLOSSEUM
-                        && particle.style != ShadowAuraStyle.XD_FAITHFUL) continue;
+                        && particle.style != ShadowAuraStyle.XD) continue;
                 particle.wisp.tick(null, null);
                 if (!particle.wisp.alive()) wisps.remove();
             }
@@ -2309,7 +2304,7 @@ public final class ShadowPokemonAuraSystem {
             while (it.hasNext()) {
                 Puff puff = it.next();
                 if (classicOnly && puff.style != ShadowAuraStyle.COLOSSEUM
-                        && puff.style != ShadowAuraStyle.XD_FAITHFUL) continue;
+                        && puff.style != ShadowAuraStyle.XD) continue;
                 if (puff.age == puff.wakeReleaseAge && puff.signatureFrame == puff.source.signatureFrame
                         && puff.signatureFrame.isTraveling()) {
                     puff.releaseIntoWake(particles.wakeScratch);
@@ -2432,11 +2427,11 @@ public final class ShadowPokemonAuraSystem {
         ShadowAuraStyleProfile.RenderTuning renderTuning =
                 ShadowAuraStyleProfiles.forStyle(safeStyle).render();
         var shader = ShadowPokemonAuraFBO.worldDensityShader(safeStyle);
-        var filamentShader = safeStyle == ShadowAuraStyle.XD_FAITHFUL
+        var filamentShader = safeStyle == ShadowAuraStyle.XD
                 ? ShadowPokemonAuraFBO.filamentDensityShader(false)
                 : null;
         RenderSystem.setShader(() -> shader);
-        RenderSystem.setShaderTexture(0, DENSITY_TEXTURE);
+        RenderSystem.setShaderTexture(0, safeStyle.densityTexture());
 
         float gameTime = 0.0f;
         Minecraft mc = Minecraft.getInstance();
@@ -2701,7 +2696,7 @@ public final class ShadowPokemonAuraSystem {
                                            float animationTicks,
                                            boolean gui) {
         RenderSystem.setShader(() -> shader);
-        RenderSystem.setShaderTexture(0, DENSITY_TEXTURE);
+        RenderSystem.setShaderTexture(0, ShadowAuraStyle.XD.densityTexture());
         Uniform time = shader.getUniform("AuraTime");
         if (time != null) {
             time.set(animationTicks / 1200.0f);
@@ -2801,7 +2796,7 @@ public final class ShadowPokemonAuraSystem {
 
     private static float sampleSize(Puff puff, float partialTicks) {
         float t = Mth.clamp((puff.age + partialTicks) / (float) puff.lifetime, 0.0f, 1.0f);
-        if (puff.classic && puff.style == ShadowAuraStyle.XD_FAITHFUL) {
+        if (puff.classic && puff.style == ShadowAuraStyle.XD) {
             if (puff.type == PuffType.BROAD_HAZE) return XdAuraFade.hazeSize(puff.baseSize, puff.age + partialTicks, t);
             if (isXdFlake(puff)) return XdAuraFade.flakeSize(puff.baseSize, t);
         }
@@ -2809,7 +2804,7 @@ public final class ShadowPokemonAuraSystem {
             case BROAD_HAZE -> {
                 float grow = smoothstep(0.0f, 0.22f, t);
                 float lateShrink = 1.0f - 0.12f * smoothstep(0.84f, 1.0f, t);
-                float initialScale = puff.style == ShadowAuraStyle.COLOSSEUM || puff.style == ShadowAuraStyle.XD_FAITHFUL ? 0.48f : 0.28f;
+                float initialScale = puff.style == ShadowAuraStyle.COLOSSEUM || puff.style == ShadowAuraStyle.XD ? 0.48f : 0.28f;
                 yield puff.baseSize * Mth.lerp(grow, initialScale, 0.86f) * lateShrink;
             }
             case CORE_HAZE -> {
@@ -2852,7 +2847,7 @@ public final class ShadowPokemonAuraSystem {
 
     private static float sampleAlpha(Puff puff, float partialTicks) {
         float t = Mth.clamp((puff.age + partialTicks) / (float) puff.lifetime, 0.0f, 1.0f);
-        if (puff.classic && puff.style == ShadowAuraStyle.XD_FAITHFUL
+        if (puff.classic && puff.style == ShadowAuraStyle.XD
                 && (puff.type == PuffType.BROAD_HAZE || isXdFlake(puff))) {
             return isXdFlake(puff)
                     ? XdAuraFade.flakeOpacity(puff.baseDensity, puff.age + partialTicks, t)
@@ -2895,7 +2890,7 @@ public final class ShadowPokemonAuraSystem {
                 yield fadeIn * fadeOut * puff.baseDensity * pulse;
             }
         };
-        if (puff.style == ShadowAuraStyle.XD_FAITHFUL && !puff.classic) {
+        if (puff.style == ShadowAuraStyle.XD && !puff.classic) {
             alpha *= XdAuraFade.burstEnvelope(puff.age + partialTicks, puff.lifetime);
         }
         if (puff.colosseumPlume && puff.plumeFadeWeight > 0) {
@@ -3121,7 +3116,7 @@ public final class ShadowPokemonAuraSystem {
                 addRibbonVertex(buffer, corners[2], 1, 1, seed, life, role, alpha);
                 addRibbonVertex(buffer, corners[3], 0, 1, seed, life, role, alpha);
             }
-            if (style == ShadowAuraStyle.XD_FAITHFUL) {
+            if (style == ShadowAuraStyle.XD) {
                 for (Puff flake : particles.active) {
                     if (!isXdFlake(flake) || (modeTint != null
                             && renderBatch(flake.style, flake.source).modeTint() != modeTint)) continue;

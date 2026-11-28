@@ -24,7 +24,7 @@ final class LuminousMoteLifecycle {
     }
 
     boolean expired(long now, ShadowAuraStyle currentStyle) {
-        if (currentStyle != style || style == ShadowAuraStyle.XD_FAITHFUL || now < startedTick) return true;
+        if (currentStyle != style || style == ShadowAuraStyle.XD || now < startedTick) return true;
         return style == ShadowAuraStyle.COLOSSEUM
                 ? now - lastObservedTick > OBSERVATION_GRACE_TICKS : now >= signatureEndTick;
     }

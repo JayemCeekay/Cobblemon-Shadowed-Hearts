@@ -112,8 +112,8 @@ public final class ShadowPokemonAuraFBO {
         // XD stores its narrow ribbon/point core in G. Keep that channel sharp
         // while filtering its aligned haze and halo; a missing dedicated shader
         // leaves XD unblurred rather than silently erasing its fine detail.
-        return pipeline(batch).blur(style == ShadowAuraStyle.XD_FAITHFUL
-                ? ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_BLUR
+        return pipeline(batch).blur(style == ShadowAuraStyle.XD
+                ? ModShaders.SHADOW_POKEMON_AURA_XD_BLUR
                 : ModShaders.PENUMBRA_BLUR, null, iterations);
     }
 
@@ -276,7 +276,7 @@ public final class ShadowPokemonAuraFBO {
         var config = ShadowedHeartsConfigs.getInstance().getClientConfig();
         AuraPixelationStyle selected = switch (safeStyle(style)) {
             case COLOSSEUM -> config.colosseumAuraPixelation();
-            case XD_FAITHFUL -> config.xdAuraPixelation();
+            case XD -> config.xdAuraPixelation();
             case SIGNATURE -> config.signatureAuraPixelation();
         };
         return ShadowAuraPresentationPolicy.pixelation(safeStyle(style), selected, PIXEL_PRESENTATION_OVERRIDE);
@@ -300,7 +300,7 @@ public final class ShadowPokemonAuraFBO {
         return configureMaterial(switch (safeStyle(style)) {
             case SIGNATURE -> ModShaders.SHADOW_POKEMON_AURA_DENSITY;
             case COLOSSEUM -> ModShaders.SHADOW_POKEMON_AURA_COLOSSEUM_DENSITY;
-            case XD_FAITHFUL -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_DENSITY;
+            case XD -> ModShaders.SHADOW_POKEMON_AURA_XD_DENSITY;
         });
     }
 
@@ -308,14 +308,14 @@ public final class ShadowPokemonAuraFBO {
         return configureMaterial(switch (safeStyle(style)) {
             case SIGNATURE -> ModShaders.SHADOW_POKEMON_AURA_GUI_DENSITY;
             case COLOSSEUM -> ModShaders.SHADOW_POKEMON_AURA_COLOSSEUM_GUI_DENSITY;
-            case XD_FAITHFUL -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_DENSITY;
+            case XD -> ModShaders.SHADOW_POKEMON_AURA_XD_GUI_DENSITY;
         });
     }
 
     public static ShaderInstance filamentDensityShader(boolean gui) {
         return configureMaterial(gui
-                ? ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_FILAMENT_DENSITY
-                : ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_FILAMENT_DENSITY);
+                ? ModShaders.SHADOW_POKEMON_AURA_XD_GUI_FILAMENT_DENSITY
+                : ModShaders.SHADOW_POKEMON_AURA_XD_FILAMENT_DENSITY);
     }
 
     private static ShaderInstance configureMaterial(ShaderInstance shader) {
@@ -330,7 +330,7 @@ public final class ShadowPokemonAuraFBO {
         return switch (safeStyle(style)) {
             case SIGNATURE -> ModShaders.SHADOW_POKEMON_AURA_COMPOSITE;
             case COLOSSEUM -> ModShaders.SHADOW_POKEMON_AURA_COLOSSEUM_COMPOSITE;
-            case XD_FAITHFUL -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_COMPOSITE;
+            case XD -> ModShaders.SHADOW_POKEMON_AURA_XD_COMPOSITE;
         };
     }
 
@@ -338,7 +338,7 @@ public final class ShadowPokemonAuraFBO {
         return switch (safeStyle(style)) {
             case SIGNATURE -> ModShaders.SHADOW_POKEMON_AURA_GUI_COMPOSITE;
             case COLOSSEUM -> ModShaders.SHADOW_POKEMON_AURA_COLOSSEUM_GUI_COMPOSITE;
-            case XD_FAITHFUL -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_COMPOSITE;
+            case XD -> ModShaders.SHADOW_POKEMON_AURA_XD_GUI_COMPOSITE;
         };
     }
 
@@ -346,7 +346,7 @@ public final class ShadowPokemonAuraFBO {
         return switch (safeStyle(style)) {
             case SIGNATURE -> ModShaders.SHADOW_POKEMON_AURA_PIXEL_COMPOSITE;
             case COLOSSEUM -> ModShaders.SHADOW_POKEMON_AURA_COLOSSEUM_PIXEL_COMPOSITE;
-            case XD_FAITHFUL -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_PIXEL_COMPOSITE;
+            case XD -> ModShaders.SHADOW_POKEMON_AURA_XD_PIXEL_COMPOSITE;
         };
     }
 
@@ -354,7 +354,7 @@ public final class ShadowPokemonAuraFBO {
         return switch (safeStyle(style)) {
             case SIGNATURE -> ModShaders.SHADOW_POKEMON_AURA_GUI_PIXEL_COMPOSITE;
             case COLOSSEUM -> ModShaders.SHADOW_POKEMON_AURA_COLOSSEUM_GUI_PIXEL_COMPOSITE;
-            case XD_FAITHFUL -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_PIXEL_COMPOSITE;
+            case XD -> ModShaders.SHADOW_POKEMON_AURA_XD_GUI_PIXEL_COMPOSITE;
         };
     }
 
@@ -388,7 +388,7 @@ public final class ShadowPokemonAuraFBO {
 
     static RenderSettings renderSettings(ShadowAuraStyle style, boolean performance) {
         // XD's narrow cellular cores retain their existing resolution and dedicated blur.
-        return performance && safeStyle(style) != ShadowAuraStyle.XD_FAITHFUL
+        return performance && safeStyle(style) != ShadowAuraStyle.XD
                 ? PERFORMANCE_SMOKE : QUALITY;
     }
 

@@ -180,7 +180,7 @@ public final class ModItems {
             () -> new AuraReaderItem(new Item.Properties().arch$tab(ModCreativeTabs.SHADOWED_HEARTS_TAB).stacksTo(1)));
 
     public static final RegistrySupplier<Item> COLOSSEUM_EMBER = registerAuraCatalyst("colosseum_ember", AuraStyleSelection.COLOSSEUM);
-    public static final RegistrySupplier<Item> GALE_PHIAL = registerAuraCatalyst("gale_phial", AuraStyleSelection.XD_FAITHFUL);
+    public static final RegistrySupplier<Item> GALE_PHIAL = registerAuraCatalyst("gale_phial", AuraStyleSelection.XD);
     public static final RegistrySupplier<Item> UMBRAFALL_PRISM = registerAuraCatalyst("umbrafall_prism", AuraStyleSelection.SIGNATURE);
     public static final RegistrySupplier<Item> AGATE_DEW = registerAuraCatalyst("agate_dew", AuraStyleSelection.DEFAULT);
 

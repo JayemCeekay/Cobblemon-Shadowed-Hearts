@@ -32,7 +32,7 @@ vec4 shadowPokemonAuraColosseumStyle(vec4 densityData) {
     return vec4(color, alpha);
 }
 
-vec4 shadowPokemonAuraXdFaithfulStyle(vec4 densityData) {
+vec4 shadowPokemonAuraXdStyle(vec4 densityData) {
     vec4 d = max(densityData, vec4(0.0));
     float foundation = 1.0 - exp(-d.r * 2.4 - d.a * 0.90);
     float halo = 1.0 - exp(-d.b * 2.2);

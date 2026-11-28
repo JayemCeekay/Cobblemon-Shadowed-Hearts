@@ -15,7 +15,7 @@ public final class AuraStyleRoll {
     public static final String PERSISTENT_KEY = "shadowedhearts:aura_style_roll";
 
     private static final List<AuraStyleSelection> STYLES = List.of(
-            AuraStyleSelection.SIGNATURE, AuraStyleSelection.COLOSSEUM, AuraStyleSelection.XD_FAITHFUL);
+            AuraStyleSelection.SIGNATURE, AuraStyleSelection.COLOSSEUM, AuraStyleSelection.XD);
 
     private AuraStyleRoll() {}
 
@@ -34,7 +34,7 @@ public final class AuraStyleRoll {
         return switch (Objects.requireNonNull(style, "style")) {
             case SIGNATURE -> SHAspects.AURA_ROLL_SIGNATURE;
             case COLOSSEUM -> SHAspects.AURA_ROLL_COLOSSEUM;
-            case XD_FAITHFUL -> SHAspects.AURA_ROLL_XD;
+            case XD -> SHAspects.AURA_ROLL_XD;
             case DEFAULT -> throw new IllegalArgumentException("An inherited selection is not a rolled style");
         };
     }

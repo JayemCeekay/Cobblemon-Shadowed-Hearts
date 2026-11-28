@@ -7,8 +7,8 @@
     "srcalpha": "1",
     "dstalpha": "1"
   },
-  "vertex": "shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_filament_density",
-  "fragment": "shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_filament_density",
+  "vertex": "shadowedhearts:aura/shadow_pokemon_aura_xd_filament_density",
+  "fragment": "shadowedhearts:aura/shadow_pokemon_aura_xd_filament_density",
   "attributes": [ "Position", "Color", "UV0", "UV2" ],
   "samplers": [
     { "name": "Sampler0" }

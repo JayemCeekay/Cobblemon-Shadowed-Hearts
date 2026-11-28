@@ -52,10 +52,6 @@ import java.util.List;
  */
 public final class ShadowPokemonAuraGuiRenderer {
 
-    private static final ResourceLocation DENSITY_TEXTURE = ResourceLocation.fromNamespaceAndPath(
-            "shadowedhearts",
-            "textures/particle/shadow_pokemon_aura.png"
-    );
     private static final int FULLBRIGHT = 0x00F000F0;
     private static final int MIN_RENDERED_PUFFS = 72;
     private static final int MAX_RENDERED_PUFFS = 192;
@@ -515,11 +511,11 @@ public final class ShadowPokemonAuraGuiRenderer {
         ShadowAuraStyleProfile.RenderTuning renderTuning =
                 ShadowAuraStyleProfiles.forStyle(safeStyle).render();
         var shader = ShadowPokemonAuraFBO.guiDensityShader(safeStyle);
-        var filamentShader = safeStyle == ShadowAuraStyle.XD_FAITHFUL
+        var filamentShader = safeStyle == ShadowAuraStyle.XD
                 ? ShadowPokemonAuraFBO.filamentDensityShader(true)
                 : null;
         RenderSystem.setShader(() -> shader);
-        RenderSystem.setShaderTexture(0, DENSITY_TEXTURE);
+        RenderSystem.setShaderTexture(0, safeStyle.densityTexture());
 
         Matrix4f simulationToGui = owner.simulationToGui();
         Vector3f origin = simulationToGui.transformPosition(0.0f, 0.0f, 0.0f, new Vector3f());
@@ -690,7 +686,7 @@ public final class ShadowPokemonAuraGuiRenderer {
                 ShadowAuraStyleProfiles.forStyle(safeStyle).render();
         var shader = ShadowPokemonAuraFBO.guiDensityShader(safeStyle);
         RenderSystem.setShader(() -> shader);
-        RenderSystem.setShaderTexture(0, DENSITY_TEXTURE);
+        RenderSystem.setShaderTexture(0, safeStyle.densityTexture());
 
         GuiBounds bounds = GuiBounds.of(anchors);
         float longestAxis = Math.max(bounds.width(), bounds.height());

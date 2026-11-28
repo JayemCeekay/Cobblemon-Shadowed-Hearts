@@ -18,12 +18,11 @@ public final class ShadowAuraStyleResolver {
      * Canonical conflict priority, from highest to lowest.
      *
      * <p>The property provider emits at most one style aspect. If a legacy
-     * client snapshot contains several, the more specific faithful variants
-     * win deterministically: XD, then Colosseum, then Signature. This does not
-     * depend on the iteration order of the aspect collection.
+     * client snapshot contains several, their priority is XD, then Colosseum,
+     * then Signature, regardless of the iteration order of the collection.
      */
     public static final List<ShadowAuraStyle> ASPECT_PRIORITY = List.of(
-            ShadowAuraStyle.XD_FAITHFUL,
+            ShadowAuraStyle.XD,
             ShadowAuraStyle.COLOSSEUM,
             ShadowAuraStyle.SIGNATURE
     );

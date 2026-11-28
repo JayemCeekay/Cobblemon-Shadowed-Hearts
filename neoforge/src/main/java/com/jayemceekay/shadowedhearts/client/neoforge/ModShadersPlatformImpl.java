@@ -198,8 +198,8 @@ public class ModShadersPlatformImpl {
             evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/penumbra_blur", DefaultVertexFormat.POSITION_TEX),
                     shader -> ModShaders.PENUMBRA_BLUR = shader);
 
-            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_blur", DefaultVertexFormat.POSITION_TEX),
-                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_BLUR = shader);
+            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_blur", DefaultVertexFormat.POSITION_TEX),
+                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_BLUR = shader);
 
             evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/penumbra_composite", DefaultVertexFormat.POSITION_TEX),
                     shader -> ModShaders.PENUMBRA_COMPOSITE = shader);
@@ -243,29 +243,29 @@ public class ModShadersPlatformImpl {
             evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_colosseum_gui_pixel_composite", DefaultVertexFormat.POSITION_TEX),
                     shader -> ModShaders.SHADOW_POKEMON_AURA_COLOSSEUM_GUI_PIXEL_COMPOSITE = shader);
 
-            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_density", DefaultVertexFormat.PARTICLE),
-                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_DENSITY = shader);
+            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_density", DefaultVertexFormat.PARTICLE),
+                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_DENSITY = shader);
 
-            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_gui_density", DefaultVertexFormat.PARTICLE),
-                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_DENSITY = shader);
+            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_gui_density", DefaultVertexFormat.PARTICLE),
+                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_GUI_DENSITY = shader);
 
-            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_filament_density", DefaultVertexFormat.PARTICLE),
-                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_FILAMENT_DENSITY = shader);
+            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_filament_density", DefaultVertexFormat.PARTICLE),
+                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_FILAMENT_DENSITY = shader);
 
-            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_gui_filament_density", DefaultVertexFormat.PARTICLE),
-                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_FILAMENT_DENSITY = shader);
+            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_gui_filament_density", DefaultVertexFormat.PARTICLE),
+                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_GUI_FILAMENT_DENSITY = shader);
 
-            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_composite", DefaultVertexFormat.POSITION_TEX),
-                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_COMPOSITE = shader);
+            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_composite", DefaultVertexFormat.POSITION_TEX),
+                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_COMPOSITE = shader);
 
-            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_gui_composite", DefaultVertexFormat.POSITION_TEX),
-                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_COMPOSITE = shader);
+            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_gui_composite", DefaultVertexFormat.POSITION_TEX),
+                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_GUI_COMPOSITE = shader);
 
-            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_pixel_composite", DefaultVertexFormat.POSITION_TEX),
-                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_PIXEL_COMPOSITE = shader);
+            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_pixel_composite", DefaultVertexFormat.POSITION_TEX),
+                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_PIXEL_COMPOSITE = shader);
 
-            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_gui_pixel_composite", DefaultVertexFormat.POSITION_TEX),
-                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_PIXEL_COMPOSITE = shader);
+            evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_xd_gui_pixel_composite", DefaultVertexFormat.POSITION_TEX),
+                    shader -> ModShaders.SHADOW_POKEMON_AURA_XD_GUI_PIXEL_COMPOSITE = shader);
 
             evt.registerShader(new ShaderInstance(evt.getResourceProvider(), "shadowedhearts:aura/shadow_pokemon_aura_present", DefaultVertexFormat.POSITION_TEX),
                     shader -> ModShaders.SHADOW_POKEMON_AURA_PRESENT = shader);

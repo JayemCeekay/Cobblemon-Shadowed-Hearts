@@ -116,7 +116,7 @@ public final class ModShaders {
     public static ShaderInstance PENUMBRA_DENSITY_SPLAT;
     public static ShaderInstance PENUMBRA_BLUR;
     public static ShaderInstance SHADOW_POKEMON_AURA_BLUR;
-    public static ShaderInstance SHADOW_POKEMON_AURA_XD_FAITHFUL_BLUR;
+    public static ShaderInstance SHADOW_POKEMON_AURA_XD_BLUR;
     public static ShaderInstance PENUMBRA_COMPOSITE;
 
     // Shadow Pokemon aura density pipeline
@@ -144,17 +144,17 @@ public final class ModShaders {
     public static ShaderInstance SHADOW_POKEMON_AURA_COLOSSEUM_PIXEL_COMPOSITE;
     public static ShaderInstance SHADOW_POKEMON_AURA_COLOSSEUM_GUI_PIXEL_COMPOSITE;
 
-    // XD-faithful Shadow Pokemon aura programs. Filaments have their own
+    // XD Shadow Pokemon aura programs. Filaments have their own
     // density material so their narrow heat core can remain distinct from the
     // broad/wisp puff material and be submitted independently when required.
-    public static ShaderInstance SHADOW_POKEMON_AURA_XD_FAITHFUL_DENSITY;
-    public static ShaderInstance SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_DENSITY;
-    public static ShaderInstance SHADOW_POKEMON_AURA_XD_FAITHFUL_FILAMENT_DENSITY;
-    public static ShaderInstance SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_FILAMENT_DENSITY;
-    public static ShaderInstance SHADOW_POKEMON_AURA_XD_FAITHFUL_COMPOSITE;
-    public static ShaderInstance SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_COMPOSITE;
-    public static ShaderInstance SHADOW_POKEMON_AURA_XD_FAITHFUL_PIXEL_COMPOSITE;
-    public static ShaderInstance SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_PIXEL_COMPOSITE;
+    public static ShaderInstance SHADOW_POKEMON_AURA_XD_DENSITY;
+    public static ShaderInstance SHADOW_POKEMON_AURA_XD_GUI_DENSITY;
+    public static ShaderInstance SHADOW_POKEMON_AURA_XD_FILAMENT_DENSITY;
+    public static ShaderInstance SHADOW_POKEMON_AURA_XD_GUI_FILAMENT_DENSITY;
+    public static ShaderInstance SHADOW_POKEMON_AURA_XD_COMPOSITE;
+    public static ShaderInstance SHADOW_POKEMON_AURA_XD_GUI_COMPOSITE;
+    public static ShaderInstance SHADOW_POKEMON_AURA_XD_PIXEL_COMPOSITE;
+    public static ShaderInstance SHADOW_POKEMON_AURA_XD_GUI_PIXEL_COMPOSITE;
 
     private ModShaders() {}
 

@@ -13,6 +13,6 @@ out vec4 fragColor;
 
 void main() {
     vec4 densityData = texture(Sampler0, texCoord0);
-    fragColor = shadowPokemonAuraXdFaithfulStyle(densityData);
+    fragColor = shadowPokemonAuraXdStyle(densityData);
     if (fragColor.a < 0.001) discard;
 }

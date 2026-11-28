@@ -303,9 +303,9 @@ public final class ModShadersPlatformImpl {
                 );
 
                 registrationContext.register(
-                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_blur"),
+                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_blur"),
                         DefaultVertexFormat.POSITION_TEX,
-                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_BLUR = program
+                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_BLUR = program
                 );
 
                 registrationContext.register(
@@ -393,51 +393,51 @@ public final class ModShadersPlatformImpl {
                 );
 
                 registrationContext.register(
-                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_density"),
+                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_density"),
                         DefaultVertexFormat.PARTICLE,
-                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_DENSITY = program
+                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_DENSITY = program
                 );
 
                 registrationContext.register(
-                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_gui_density"),
+                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_gui_density"),
                         DefaultVertexFormat.PARTICLE,
-                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_DENSITY = program
+                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_GUI_DENSITY = program
                 );
 
                 registrationContext.register(
-                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_filament_density"),
+                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_filament_density"),
                         DefaultVertexFormat.PARTICLE,
-                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_FILAMENT_DENSITY = program
+                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_FILAMENT_DENSITY = program
                 );
 
                 registrationContext.register(
-                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_gui_filament_density"),
+                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_gui_filament_density"),
                         DefaultVertexFormat.PARTICLE,
-                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_FILAMENT_DENSITY = program
+                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_GUI_FILAMENT_DENSITY = program
                 );
 
                 registrationContext.register(
-                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_composite"),
+                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_composite"),
                         DefaultVertexFormat.POSITION_TEX,
-                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_COMPOSITE = program
+                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_COMPOSITE = program
                 );
 
                 registrationContext.register(
-                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_gui_composite"),
+                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_gui_composite"),
                         DefaultVertexFormat.POSITION_TEX,
-                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_COMPOSITE = program
+                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_GUI_COMPOSITE = program
                 );
 
                 registrationContext.register(
-                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_pixel_composite"),
+                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_pixel_composite"),
                         DefaultVertexFormat.POSITION_TEX,
-                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_PIXEL_COMPOSITE = program
+                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_PIXEL_COMPOSITE = program
                 );
 
                 registrationContext.register(
-                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_faithful_gui_pixel_composite"),
+                        ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_xd_gui_pixel_composite"),
                         DefaultVertexFormat.POSITION_TEX,
-                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_FAITHFUL_GUI_PIXEL_COMPOSITE = program
+                        program -> ModShaders.SHADOW_POKEMON_AURA_XD_GUI_PIXEL_COMPOSITE = program
                 );
 
                 registrationContext.register(

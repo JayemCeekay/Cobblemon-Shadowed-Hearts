@@ -1,6 +1,8 @@
 package com.jayemceekay.shadowedhearts.client.aura.shadow.style;
 
+import com.jayemceekay.shadowedhearts.Shadowedhearts;
 import com.jayemceekay.shadowedhearts.common.aura.AuraStyleSelection;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -15,16 +17,19 @@ import java.util.Optional;
 public enum ShadowAuraStyle {
     SIGNATURE(AuraStyleSelection.SIGNATURE),
     COLOSSEUM(AuraStyleSelection.COLOSSEUM),
-    XD_FAITHFUL(AuraStyleSelection.XD_FAITHFUL);
+    XD(AuraStyleSelection.XD);
 
     public static final ShadowAuraStyle DEFAULT = SIGNATURE;
 
     private final String serializedName;
     private final String aspectId;
+    private final ResourceLocation densityTexture;
 
     ShadowAuraStyle(AuraStyleSelection selection) {
         this.serializedName = selection.serializedName();
         this.aspectId = selection.aspectId().orElseThrow();
+        this.densityTexture = ResourceLocation.fromNamespaceAndPath(Shadowedhearts.MOD_ID,
+                "textures/particle/aura/" + serializedName + ".png");
     }
 
     public String serializedName() {
@@ -35,13 +40,17 @@ public enum ShadowAuraStyle {
         return aspectId;
     }
 
+    public ResourceLocation densityTexture() {
+        return densityTexture;
+    }
+
     /** Maps common, server-owned style identities without exposing rendering classes to the config. */
     public static ShadowAuraStyle fromSelection(AuraStyleSelection selection) {
         if (selection == null) return DEFAULT;
         return switch (selection) {
             case DEFAULT, SIGNATURE -> SIGNATURE;
             case COLOSSEUM -> COLOSSEUM;
-            case XD_FAITHFUL -> XD_FAITHFUL;
+            case XD -> XD;
         };
     }
 
@@ -50,16 +59,7 @@ public enum ShadowAuraStyle {
      * signature style.
      */
     public static ShadowAuraStyle fromSerializedName(String value) {
-        String normalized = normalize(value);
-        if (normalized == null) {
-            return DEFAULT;
-        }
-        for (ShadowAuraStyle style : values()) {
-            if (style.serializedName.equals(normalized)) {
-                return style;
-            }
-        }
-        return DEFAULT;
+        return fromSelection(AuraStyleSelection.parse(normalize(value)).orElse(AuraStyleSelection.DEFAULT));
     }
 
     /** Alias for callers that treat the serialized identity as a style name. */
@@ -69,19 +69,8 @@ public enum ShadowAuraStyle {
 
     /** Predicate suitable for {@code ModConfigSpec#define}. */
     public static boolean isValidSerializedName(Object value) {
-        if (!(value instanceof String text)) {
-            return false;
-        }
-        String normalized = normalize(text);
-        if (normalized == null) {
-            return false;
-        }
-        for (ShadowAuraStyle style : values()) {
-            if (style.serializedName.equals(normalized)) {
-                return true;
-            }
-        }
-        return false;
+        return value instanceof String text && AuraStyleSelection.parse(normalize(text))
+                .filter(selection -> selection != AuraStyleSelection.DEFAULT).isPresent();
     }
 
     /** Returns the style selected by one canonical aspect, if any. */

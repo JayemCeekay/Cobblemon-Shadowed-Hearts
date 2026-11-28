@@ -1,3 +1,116 @@
 {
-  "timeline": []
+  "timeline": [
+    {
+      "type": "add_holds",
+      "holds": [
+        "effects"
+      ]
+    },
+    {
+      "type": "animation",
+      "animation": [
+        "shadowblast",
+        "special"
+      ],
+      "delay": 0.01
+    },
+    {
+      "type": "sequence",
+      "keyframes": [
+        {
+          "type": "entity_particles",
+          "effect": "cobblemon:shadowblast_actorcharge",
+          "locators": [
+            "special",
+            "target"
+          ]
+        },
+        {
+          "type": "pause",
+          "pause": 1.76
+        },
+        {
+          "type": "entity_molang",
+          "entityCondition": "q.entity.is_user == true",
+          "expressions": [
+            "q.sound('move.shadowball.actor');"
+          ]
+        },
+        {
+          "type": "pause",
+          "pause": 0.12
+        },
+        {
+          "type": "entity_particles",
+          "effect": "cobblemon:shadowball_actorlaunch",
+          "locators": [
+            "special", "target"
+          ]
+        },
+        {
+          "type": "pause",
+          "pause": 0.2
+        }
+      ]
+    },
+    {
+      "type": "entity_particles",
+      "effect": "cobblemon:shadowblast_targetblob",
+      "locators": [
+        "special",
+        "target"
+      ],
+      "targetLocators": [
+        "target"
+      ]
+    },
+    {
+      "type": "entity_particles",
+      "effect": "cobblemon:shadowblast_targetaura",
+      "locators": [
+        "special",
+        "target"
+      ],
+      "targetLocators": [
+        "target"
+      ]
+    },
+    {
+      "type": "pause",
+      "pause": 0.34
+    },
+    {
+      "type": "entity_particles",
+      "entityCondition": "q.entity.is_user == false && q.missed(q.entity.uuid) == false",
+      "effect": "cobblemon:shadowball_targetimpact",
+      "locators": [
+        "target"
+      ]
+    },
+    {
+      "type": "entity_particles",
+      "entityCondition": "q.entity.is_user == false && q.missed(q.entity.uuid) == false",
+      "effect": "cobblemon:impact_ghost",
+      "locators": [
+        "target"
+      ]
+    },
+    {
+      "type": "entity_molang",
+      "entityCondition": "q.entity.is_user == false && q.missed(q.entity.uuid) == false",
+      "expressions": [
+        "q.sound('move.shadowball.target');"
+      ]
+    },
+    {
+      "type": "remove_holds",
+      "holds": [
+        "effects"
+      ]
+    },
+    {
+      "type": "pause",
+      "pause": 1.7
+    }
+  ]
 }

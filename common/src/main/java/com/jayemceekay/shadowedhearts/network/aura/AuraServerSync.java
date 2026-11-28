@@ -37,6 +37,9 @@ public final class AuraServerSync {
     private AuraServerSync() {
     }
 
+    // The client adds 10 ticks of fade-in and 10 ticks of fade-out around this sustain.
+    private static final int SEND_OUT_SUSTAIN_TICKS = 80;
+
     private static final Map<Integer, WeakReference<PokemonEntity>> TRACKING = new ConcurrentHashMap<>();
     private static final Map<Integer, LastSentState> LAST_SENT = new ConcurrentHashMap<>();
     private static final Map<Integer, WeakReference<PokemonEntity>> PENDING_SPAWNS = new ConcurrentHashMap<>();
@@ -186,7 +189,7 @@ public final class AuraServerSync {
             }
             TRACKING.put(pe.getId(), new WeakReference<>(pe));
             // Notify clients tracking this entity to start rendering the aura
-            int sustain = ShadowAspectUtil.isHoldingShadowShard(p) ? Integer.MAX_VALUE / 2 : -1;
+            int sustain = ShadowAspectUtil.isHoldingShadowShard(p) ? Integer.MAX_VALUE / 2 : SEND_OUT_SUSTAIN_TICKS;
             S2CUtils.broadcastAuraStartToTracking(pe, 1.0f, sustain);
             S2CUtils.broadcastLuminousMoteToTracking(pe);
             return Unit.INSTANCE;

@@ -7,7 +7,6 @@ import com.jayemceekay.shadowedhearts.common.shadow.ShadowHeartGauge
 import com.jayemceekay.shadowedhearts.common.shadow.ShadowService
 import com.jayemceekay.shadowedhearts.config.GameplayTuningConfig
 import com.jayemceekay.shadowedhearts.network.purification.PurifyPokemonPacket
-import com.jayemceekay.shadowedhearts.network.purification.client.PokemonPurifiedPacket
 import com.jayemceekay.shadowedhearts.storage.purification.PurificationChamberPosition
 import com.jayemceekay.shadowedhearts.storage.purification.PurificationChamberStore
 import com.jayemceekay.shadowedhearts.storage.purification.link.PurificationLinkManager
@@ -41,12 +40,8 @@ object PurifyPokemonHandler : ServerNetworkPacketHandler<PurifyPokemonPacket> {
             // Cobblemon's getOwnerPlayer only recognizes party/PC stores, not our custom chamber.
             ModCriteriaTriggers.triggerShadowPurified(player)
             Marks.getByIdentifier(ResourceLocation.fromNamespaceAndPath("cobblemon", "ribbon_event_national"))
-                ?.let { pokemon.exchangeMark(it, true) };
-            PokemonPurifiedPacket(
-                purificationStoreID = packet.purificationStoreID,
-                setIndex = packet.setIndex,
-                slotIndex = 0
-            ).sendToPlayer(player)
+                ?.let { pokemon.exchangeMark(it, true) }
+            purification.sendTo(player)
         }
     }
 }

@@ -10,6 +10,7 @@ import com.jayemceekay.shadowedhearts.pokemon.properties.HeartGaugeProperty;
 import com.jayemceekay.shadowedhearts.pokemon.properties.ImmunizedProperty;
 import com.jayemceekay.shadowedhearts.pokemon.properties.ScentCooldownProperty;
 import com.jayemceekay.shadowedhearts.pokemon.properties.XPBufferProperty;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
 /** Raw Shadow properties and their persistent-data mirrors, without gameplay clamping. */
@@ -47,6 +48,14 @@ public final class ShadowPokemonProperties {
                 .map(p -> ((HeartGaugeProperty) p).getValue())
                 .findFirst()
                 .orElse(-1);
+    }
+
+    /** Preserve property-backed gauge values in snapshots that only carry persistent data. */
+    public static void writeHeartGaugeMirrors(Pokemon pokemon, CompoundTag snapshot) {
+        int meter = getHeartGaugeValueFromProperty(pokemon);
+        if (meter >= 0) snapshot.putInt(NBT_HEART_GAUGE, meter);
+        int max = getHeartGaugeMaxFromProperty(pokemon);
+        if (max > 0) snapshot.putInt(NBT_HEART_GAUGE_MAX, max);
     }
 
     public static void setExposureProperty(Pokemon pokemon, double value) {

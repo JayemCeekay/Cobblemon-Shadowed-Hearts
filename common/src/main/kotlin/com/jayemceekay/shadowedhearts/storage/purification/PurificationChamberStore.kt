@@ -68,32 +68,22 @@ class PurificationChamberStore(
     override fun getObservingPlayers(): Iterable<ServerPlayer> = observingUUIDs.mapNotNull { it.getPlayer() }
 
     override fun sendTo(player: ServerPlayer) {
-        // Build a snapshot of all occupied slots and send to the client to populate the UI.
+        snapshot(player.registryAccess()).sendToPlayer(player)
+    }
+
+    fun snapshot(registries: RegistryAccess): PurificationChamberSyncPacket {
         val entries = mutableListOf<PurificationChamberSyncPacket.Entry>()
-        val reg = player.registryAccess()
         sets.forEachIndexed { setIndex, set ->
             set.shadow?.let { mon ->
-                entries.add(
-                    PurificationChamberSyncPacket.Entry(
-                        setIndex = setIndex,
-                        slotIndex = 0,
-                        pokemonNbt = mon.saveToNBT(reg)
-                    )
-                )
+                entries.add(PurificationChamberSyncPacket.Entry(setIndex, 0, mon, registries))
             }
-            for (j in 0 until SUPPORT_SLOTS) {
-                set.supports[j]?.let { mon ->
-                    entries.add(
-                        PurificationChamberSyncPacket.Entry(
-                            setIndex = setIndex,
-                            slotIndex = j + 1,
-                            pokemonNbt = mon.saveToNBT(reg)
-                        )
-                    )
+            set.supports.forEachIndexed { index, mon ->
+                if (mon != null) {
+                    entries.add(PurificationChamberSyncPacket.Entry(setIndex, index + 1, mon, registries))
                 }
             }
         }
-        PurificationChamberSyncPacket(storeID = uuid, entries = entries).sendToPlayer(player)
+        return PurificationChamberSyncPacket(storeID = uuid, entries = entries)
     }
 
     override fun onPokemonChanged(pokemon: Pokemon) {

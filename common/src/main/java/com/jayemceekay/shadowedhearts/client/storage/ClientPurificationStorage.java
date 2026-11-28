@@ -3,11 +3,16 @@ package com.jayemceekay.shadowedhearts.client.storage;
 import com.cobblemon.mod.common.api.storage.StorePosition;
 import com.cobblemon.mod.common.client.storage.ClientStorage;
 import com.cobblemon.mod.common.pokemon.Pokemon;
+import com.cobblemon.mod.common.util.DataKeys;
+import com.jayemceekay.shadowedhearts.Shadowedhearts;
+import com.jayemceekay.shadowedhearts.network.purification.client.PurificationChamberSyncPacket;
+import net.minecraft.core.RegistryAccess;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 /**
  * Minimal client-side storage for the Purification Chamber UI.
@@ -28,7 +33,9 @@ public class ClientPurificationStorage extends ClientStorage<ClientPurificationS
     public static final int TOTAL_SETS = 9;
 
     // setIndex -> (position -> pokemon)
-    private final Map<Integer, Map<PurificationPosition, Pokemon>> sets = new HashMap<>();
+    private Map<Integer, Map<PurificationPosition, Pokemon>> sets = new HashMap<>();
+    // Cobblemon 1.8.4 clamps the level on a decoded client Pokemon to the local config.
+    private final Map<Pokemon, Integer> levelsAboveLocalCap = new WeakHashMap<>();
     private int currentSetIndex = 0;
 
     public ClientPurificationStorage(UUID uuid) {
@@ -47,10 +54,7 @@ public class ClientPurificationStorage extends ClientStorage<ClientPurificationS
 
     @Override
     public void set(PurificationPosition position, Pokemon pokemon) {
-        // Full NBT snapshots default to server Pokemon; these copies must use synced client rules.
-        if (pokemon != null) pokemon.setClient$common(true);
-        Map<PurificationPosition, Pokemon> map = sets.computeIfAbsent(currentSetIndex, k -> new HashMap<>());
-        if (pokemon == null) map.remove(position); else map.put(position, pokemon);
+        setAt(currentSetIndex, position, pokemon);
     }
 
     @Override
@@ -71,6 +75,7 @@ public class ClientPurificationStorage extends ClientStorage<ClientPurificationS
 
     // Paging controls
     public int getCurrentSetIndex() { return currentSetIndex; }
+    public int getDisplayLevel(Pokemon pokemon) { return levelsAboveLocalCap.getOrDefault(pokemon, pokemon.getLevel()); }
     public void setCurrentSetIndex(int idx) {
         if (idx < 0) idx = 0;
         if (idx >= TOTAL_SETS) idx = TOTAL_SETS - 1;
@@ -83,10 +88,35 @@ public class ClientPurificationStorage extends ClientStorage<ClientPurificationS
     /** Clears all client-cached sets for this storage. */
     public void clearAll() { sets.clear(); }
 
+    /** Apply an authoritative snapshot on the client thread, preserving the selected set. */
+    public void applySnapshot(PurificationChamberSyncPacket packet, RegistryAccess registries) {
+        Map<Integer, Map<PurificationPosition, Pokemon>> updated = new HashMap<>();
+        for (var entry : packet.getEntries()) {
+            int set = entry.getSetIndex();
+            var position = new PurificationPosition(entry.getSlotIndex());
+            if (set < 0 || set >= TOTAL_SETS) continue;
+            Pokemon pokemon;
+            try {
+                pokemon = entry.decodePokemon(registries);
+                int serverLevel = entry.getPokemonNbt().getInt(DataKeys.POKEMON_LEVEL);
+                if (serverLevel > pokemon.getLevel()) levelsAboveLocalCap.put(pokemon, serverLevel);
+            } catch (RuntimeException ex) {
+                Shadowedhearts.LOGGER.warn("Could not read Purification Chamber {} set {} slot {}",
+                        packet.getStoreID(), set, position.index, ex);
+                // A failed refresh can retain the previous view only for the same occupant.
+                pokemon = getAt(set, position);
+                var tag = entry.getPokemonNbt();
+                if (pokemon == null || !tag.hasUUID(DataKeys.POKEMON_UUID)
+                        || !pokemon.getUuid().equals(tag.getUUID(DataKeys.POKEMON_UUID))) continue;
+            }
+            updated.computeIfAbsent(set, key -> new HashMap<>()).put(position, pokemon);
+        }
+        sets = updated;
+    }
+
     /** Sets a pokemon at the given set index and position, without changing the current page. */
     public void setAt(int setIndex, PurificationPosition position, Pokemon pokemon) {
         if (setIndex < 0 || setIndex >= TOTAL_SETS) return;
-        // Full NBT snapshots default to server Pokemon; these copies must use synced client rules.
         if (pokemon != null) pokemon.setClient$common(true);
         Map<PurificationPosition, Pokemon> map = sets.computeIfAbsent(setIndex, k -> new HashMap<>());
         if (pokemon == null) map.remove(position); else map.put(position, pokemon);

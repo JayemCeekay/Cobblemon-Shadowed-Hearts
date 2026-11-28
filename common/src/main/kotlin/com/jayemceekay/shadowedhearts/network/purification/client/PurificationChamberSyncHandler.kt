@@ -1,8 +1,6 @@
 package com.jayemceekay.shadowedhearts.network.purification.client
 
 import com.cobblemon.mod.common.api.net.ClientNetworkPacketHandler
-import com.cobblemon.mod.common.pokemon.Pokemon
-import com.jayemceekay.shadowedhearts.client.storage.ClientPurificationStorage
 import com.jayemceekay.shadowedhearts.client.storage.ClientPurificationStorageManager
 import net.minecraft.client.Minecraft
 
@@ -11,21 +9,7 @@ import net.minecraft.client.Minecraft
  */
 object PurificationChamberSyncHandler : ClientNetworkPacketHandler<PurificationChamberSyncPacket> {
     override fun handle(packet: PurificationChamberSyncPacket, client: Minecraft) {
-        val storage = ClientPurificationStorageManager.getOrCreate(packet.storeID)
-        storage.clearAll()
-
-        val reg = client.level?.registryAccess() ?: return
-
-        packet.entries.forEach { entry ->
-            try {
-                val mon = Pokemon.loadFromNBT(reg, entry.pokemonNbt)
-                storage.setAt(
-                    entry.setIndex,
-                    ClientPurificationStorage.PurificationPosition(entry.slotIndex),
-                    mon
-                )
-            } catch (t: Throwable) {
-            }
-        }
+        val registries = client.level?.registryAccess() ?: return
+        ClientPurificationStorageManager.getOrCreate(packet.storeID).applySnapshot(packet, registries)
     }
 }

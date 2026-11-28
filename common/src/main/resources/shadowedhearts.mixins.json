@@ -20,6 +20,7 @@
     "emi.MixinEmiChamberRecipeReturn",
     "client.MoonwoundBossHealthOverlayAccessor",
     "client.MoonwoundChatComponentAccessor",
+    "client.MixinChamberPCPickerConfiguration",
     "client.MixinPosableModelDarkBallLayers",
     "client.DarkBallCompositeRenderTypeAccessor",
     "client.DarkBallCompositeStateAccessor",

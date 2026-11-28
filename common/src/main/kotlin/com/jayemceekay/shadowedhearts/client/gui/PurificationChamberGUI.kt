@@ -58,6 +58,11 @@ import kotlin.math.max
 import kotlin.math.ceil
 import kotlin.math.floor
 
+internal class ChamberPCPickerConfiguration(select: (PCPosition, Pokemon?) -> Unit) : PCGUIConfiguration(
+    selectOverride = { _, position, pokemon -> if (position is PCPosition) select(position, pokemon) },
+    showParty = false
+)
+
 /**
  * Purification Chamber GUI (minimal scaffolding).
  *
@@ -221,31 +226,19 @@ class PurificationChamberGUI(
                     ?: return@PurificationStorageWidget
                 val party = CobblemonClient.storage.party
 
-                val configuration = PCGUIConfiguration(
-                    // When a slot in the PC/party is clicked inside the PCGUI, this override is invoked.
-                    selectOverride = { pcGui, position, pokemon ->
-                        // We only accept selecting a Pokemon from the PC boxes for now.
-                        if (position is PCPosition && pokemon != null) {
-                            // Send to server for authoritative move
-                            MovePCToPurificationPacket(
-                                pokemonID = pokemon.uuid,
-                                pcPosition = position,
-                                purificationStoreID = purificationStorage.uuid,
-                                targetIndex = targetIndex,
-                                setIndex = currentSet()
-                            ).sendToServer()
-                            // The server updates both stores after authorization. A stale
-                            // session or rejected transfer must not move client-only Pokemon.
-
-                            // Close PC and return to the Purification Chamber screen.
-                            PurificationChamberClientSession.returnTo(this@PurificationChamberGUI)
-                            // Optional sound feedback
-                            playClick()
-                        }
-                    },
-                    // Do not show the party by default for this selection flow; PC only is clearer, but keep as true if desired.
-                    showParty = true
-                )
+                val configuration = ChamberPCPickerConfiguration { position, pokemon ->
+                    if (pokemon != null) {
+                        MovePCToPurificationPacket(
+                            pokemonID = pokemon.uuid,
+                            pcPosition = position,
+                            purificationStoreID = purificationStorage.uuid,
+                            targetIndex = targetIndex,
+                            setIndex = currentSet()
+                        ).sendToServer()
+                        PurificationChamberClientSession.returnTo(this@PurificationChamberGUI)
+                        playClick()
+                    }
+                }
 
                 PurificationChamberClientSession.select(
                     this@PurificationChamberGUI,
@@ -264,25 +257,16 @@ class PurificationChamberGUI(
 
                 getPokemonAt(fromIndex) ?: return@PurificationStorageWidget
 
-                val configuration = PCGUIConfiguration(
-                    selectOverride = { _, position, _ ->
-                        if (position is PCPosition) {
-                            // Send to server to move/swap
-                            MovePurificationToPCPacket(
-                                purificationStoreID = purificationStorage.uuid,
-                                fromIndex = fromIndex,
-                                setIndex = currentSet(),
-                                pcPosition = position
-                            ).sendToServer()
-
-                            // Wait for authoritative store updates, including swap validation.
-
-                            PurificationChamberClientSession.returnTo(this@PurificationChamberGUI)
-                            playClick()
-                        }
-                    },
-                    showParty = true
-                )
+                val configuration = ChamberPCPickerConfiguration { position, _ ->
+                    MovePurificationToPCPacket(
+                        purificationStoreID = purificationStorage.uuid,
+                        fromIndex = fromIndex,
+                        setIndex = currentSet(),
+                        pcPosition = position
+                    ).sendToServer()
+                    PurificationChamberClientSession.returnTo(this@PurificationChamberGUI)
+                    playClick()
+                }
 
                 PurificationChamberClientSession.select(
                     this@PurificationChamberGUI,
@@ -635,7 +619,7 @@ class PurificationChamberGUI(
             drawScaledText(
                 context = context,
                 font = CobblemonResources.DEFAULT_LARGE,
-                text = (pokemon.level.toString()).text().bold(),
+                text = purificationStorage.getDisplayLevel(pokemon).toString().text().bold(),
                 x = x + 19,
                 y = y + 1.5,
                 shadow = true
@@ -1048,6 +1032,10 @@ class PurificationChamberGUI(
     override fun tick() {
         refreshActionButtons()
         ticksElapsed++
+        previewPokemon?.let { previous ->
+            val refreshed = purificationStorage.getPosition(previous)?.let { purificationStorage.get(it) }
+            if (previous !== refreshed) setPreviewPokemon(refreshed)
+        }
 
         val center = getPokemonAt(0)
         val supports = arrayOf(

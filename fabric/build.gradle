@@ -203,4 +203,26 @@ if (rootProject.ftbGameTestsEnabled) {
         description = 'Runs real FTB claim and infuser integration GameTests in build/ftb-gametest.'
         dependsOn tasks.named('runGameTest')
     }
+} else if (providers.gradleProperty('chamberSyncGameTest').isPresent()) {
+    // ./gradlew :fabric:runGameTest -PchamberSyncGameTest
+    fabricApi.configureTests {
+        createSourceSet = true
+        modId = 'shadowedhearts_chamber_sync_test'
+        enableGameTests = true
+        enableClientGameTests = false
+        eula = false
+    }
+    sourceSets.named('gametest') {
+        java.setSrcDirs([file('src/chamberSyncTest/java')])
+        resources.setSrcDirs([file('src/chamberSyncTest/resources')])
+        compileClasspath += sourceSets.main.compileClasspath
+    }
+    dependencies {
+        minecraftServerLibraries 'com.ibm.icu:icu4j:71.1'
+    }
+    loom.runs.named('gameTest') {
+        runDir 'build/chamber-sync-gametest'
+        ideConfigGenerated false
+        property 'fabric-api.gametest.report-file', layout.buildDirectory.file('test-results/chamber-sync.xml').get().asFile.absolutePath
+    }
 }

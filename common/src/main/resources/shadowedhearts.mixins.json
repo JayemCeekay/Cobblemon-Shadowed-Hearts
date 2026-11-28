@@ -56,6 +56,9 @@
     "pokeball.MixinPokeBallPosableState"
   ],
   "mixins": [
+    "rctapi.MixinRCTPokemonModel",
+    "rctapi.MixinRCTPokemonModelConverter",
+    "rctapi.MixinRCTPokemonPropertiesModelConverter",
     "rctapi.MixinRCTItemTargets",
     "rctapi.MixinRCTBagItemActionResponse",
     "rctapi.RCTTrainerBagAccessor",

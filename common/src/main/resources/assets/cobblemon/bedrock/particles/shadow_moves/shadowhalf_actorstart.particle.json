@@ -1,0 +1,81 @@
+{
+	"format_version": "1.10.0",
+	"particle_effect": {
+		"description": {
+			"identifier": "cobblemon:shadowhalf_actorstart",
+			"basic_render_parameters": {
+				"material": "particles_alpha",
+				"texture": "textures/particles/white_ball"
+			}
+		},
+		"curves": {
+			"variable.shrink": {
+				"type": "linear",
+				"input": "v.particle_age",
+				"horizontal_range": "v.particle_lifetime",
+				"nodes": [0, 1, 0]
+			}
+		},
+		"events": {
+			"event_proj2": {
+				"particle_effect": {
+					"effect": "cobblemon:shadowhalf_actorproj2",
+					"type": "particle"
+				}
+			},
+			"event_proj": {
+				"particle_effect": {
+					"effect": "cobblemon:shadowhalf_actorproj",
+					"type": "particle"
+				}
+			}
+		},
+		"components": {
+			"minecraft:emitter_initialization": {
+				"creation_expression": "variable.arc = math.random(0, 360);variable.lifeline = math.random(0.35,0.65);"
+			},
+			"minecraft:emitter_rate_steady": {
+				"spawn_rate": 20,
+				"max_particles": 1000
+			},
+			"minecraft:emitter_lifetime_once": {
+				"active_time": 0.45
+			},
+			"minecraft:emitter_shape_point": {
+				"offset": [0, 0, 0.5],
+				"direction": ["math.cos(variable.arc)", 0, "math.sin(variable.arc)"]
+			},
+			"minecraft:particle_lifetime_expression": {
+				"max_lifetime": "variable.lifeline"
+			},
+			"minecraft:particle_lifetime_events": {
+				"expiration_event": ["event_proj2", "event_proj"]
+			},
+			"minecraft:particle_initial_speed": 3,
+			"minecraft:particle_motion_dynamic": {
+				"linear_acceleration": [0, 15, 0]
+			},
+			"minecraft:particle_appearance_billboard": {
+				"size": ["0.4 * variable.shrink", "0.1 * variable.shrink"],
+				"facing_camera_mode": "lookat_direction",
+				"uv": {
+					"texture_width": 16,
+					"texture_height": 16,
+					"uv": [0, 0],
+					"uv_size": [16, 16]
+				}
+			},
+			"minecraft:particle_appearance_tinting": {
+				"color": {
+					"interpolant": "v.particle_age / v.particle_lifetime",
+					"gradient": {
+						"0.0": "#FF000000",
+						"0.36": "#FF560202",
+						"0.54": "#FF560202",
+						"1.0": "#FF000000"
+					}
+				}
+			}
+		}
+	}
+}

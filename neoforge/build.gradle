@@ -120,7 +120,7 @@ dependencies {
         modCompileOnly(dependency) { transitive = false }
         modLocalRuntime(dependency) { transitive = false }
     }
-    modLocalRuntime("software.bernie.geckolib:geckolib-neoforge-1.21.1:4.7.7")
+    modLocalRuntime("software.bernie.geckolib:geckolib-neoforge-${rootProject.minecraft_version}:${rootProject.geckolib_version}")
     if (rootProject.devYaclEnabled) {
         modLocalRuntime("dev.isxander:yet-another-config-lib:${rootProject.yacl_version}+${rootProject.minecraft_version}-neoforge") { transitive = false }
         // Loom strips YACL's nested jars. Supply them on the NeoForge dev module path.
@@ -134,13 +134,18 @@ dependencies {
     modImplementation "dev.architectury:architectury-neoforge:$rootProject.architectury_api_version"
 
     // Both LAN clients inherit these dev-only mods; the absent-mod suite omits them.
+    def runWithFtb = !rootProject.ftbGameTestsEnabled || rootProject.ftbGameTestsWithFtb
+    if (runWithFtb) {
+        // Loom removes FTB Library's nested WebP decoder during remapping.
+        forgeRuntimeLibrary 'org.glavo:webp:0.2.0'
+    }
     [
             "dev.ftb.mods:ftb-chunks-neoforge:${rootProject.ftb_chunks_version}",
             "dev.ftb.mods:ftb-library-neoforge:${rootProject.ftb_library_version}",
             "dev.ftb.mods:ftb-teams-neoforge:${rootProject.ftb_teams_version}"
     ].each { dependency ->
         if (rootProject.ftbGameTestsEnabled) modCompileOnly(dependency) { transitive = false }
-        if (!rootProject.ftbGameTestsEnabled || rootProject.ftbGameTestsWithFtb) {
+        if (runWithFtb) {
             modLocalRuntime(dependency) { transitive = false }
         }
     }
@@ -156,7 +161,7 @@ dependencies {
     runtimeOnly("maven.modrinth:ordsPcFz:${rootProject.kotlin_for_forge_version}")
 
     //iris shaders
-    modCompileOnly("maven.modrinth:YL57xq9U:t3ruzodq")
+    modCompileOnly("maven.modrinth:YL57xq9U:${rootProject.iris_neoforge_version}")
 
     //rctapi
     modImplementation("curse.maven:radical-cobblemon-trainers-api-1152792:${rootProject.rct_api_neoforge_file}")
@@ -208,7 +213,7 @@ dependencies {
     modCompileOnly("curse.maven:wild-battle-api-1478863:7765020")
 
     //cobblemon battle tower
-    modCompileOnly("curse.maven:cobblemon-battle-tower-1441260:8912881")
+    modCompileOnly("curse.maven:cobblemon-battle-tower-1441260:9518834")
 
     // Cloth Config 15.0.140 for NeoForge; the Fabric artifact also exposes an
     // intermediary access widener that breaks Loom's NeoForge cache setup.
@@ -219,7 +224,11 @@ dependencies {
     // Include JEI alongside the existing REI dev setup; override with -PrecipeViewers=none, jei, rei or emi.
     def recipeViewers = providers.gradleProperty('recipeViewers').getOrElse('rei,jei').split(',') as List
     if (recipeViewers.contains('rei')) modLocalRuntime("maven.modrinth:nfn13YXA:b8gfS9Je")
-    if (recipeViewers.contains('jei')) modLocalRuntime("mezz.jei:jei-${rootProject.minecraft_version}-neoforge:${rootProject.jei_version}")
+    if (recipeViewers.contains('jei')) {
+        // JEI includes its own modules; Loom strips the nested MezzConfig mod in dev.
+        modLocalRuntime("mezz.jei:jei-${rootProject.minecraft_version}-neoforge:${rootProject.jei_version}") { transitive = false }
+        modLocalRuntime("net.mezzdev.config:mezz_config-${rootProject.minecraft_version}-neoforge:${rootProject.jei_config_version}") { transitive = false }
+    }
     if (recipeViewers.contains('emi')) modLocalRuntime("dev.emi:emi-neoforge:${rootProject.emi_version}")
 }
 

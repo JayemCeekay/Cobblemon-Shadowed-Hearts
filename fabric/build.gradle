@@ -63,13 +63,18 @@ dependencies {
     modImplementation "dev.architectury:architectury-fabric:$rootProject.architectury_api_version"
 
     // Exercise claims in ordinary dev clients; keep the explicit absent-mod suite isolated.
+    def runWithFtb = !rootProject.ftbGameTestsEnabled || rootProject.ftbGameTestsWithFtb
+    if (runWithFtb) {
+        // Loom removes FTB Library's nested WebP decoder during remapping.
+        localRuntime 'org.glavo:webp:0.2.0'
+    }
     [
             "dev.ftb.mods:ftb-chunks-fabric:${rootProject.ftb_chunks_version}",
             "dev.ftb.mods:ftb-library-fabric:${rootProject.ftb_library_version}",
             "dev.ftb.mods:ftb-teams-fabric:${rootProject.ftb_teams_version}"
     ].each { dependency ->
         if (rootProject.ftbGameTestsEnabled) modCompileOnly(dependency) { transitive = false }
-        if (!rootProject.ftbGameTestsEnabled || rootProject.ftbGameTestsWithFtb) {
+        if (runWithFtb) {
             modLocalRuntime(dependency) { transitive = false }
         }
     }
@@ -96,7 +101,7 @@ dependencies {
     implementation(include("de.javagl:obj:0.4.0"))
 
     //iris shaders
-    modCompileOnly("maven.modrinth:YL57xq9U:zsoi0dso")
+    modCompileOnly("maven.modrinth:YL57xq9U:${rootProject.iris_fabric_version}")
 
     //forge config api port
     modImplementation "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${fcap_version}"
@@ -118,7 +123,9 @@ dependencies {
     // Opt-in development viewers; none is required or bundled in the published mod.
     def recipeViewers = providers.gradleProperty('recipeViewers').getOrElse('none').split(',') as List
     if (recipeViewers.contains('rei')) modLocalRuntime("me.shedaniel:RoughlyEnoughItems-fabric:${rootProject.rei_version}")
-    if (recipeViewers.contains('jei')) modLocalRuntime("mezz.jei:jei-${rootProject.minecraft_version}-fabric:${rootProject.jei_version}")
+    if (recipeViewers.contains('jei')) {
+        modLocalRuntime("mezz.jei:jei-${rootProject.minecraft_version}-fabric:${rootProject.jei_fabric_dev_version}") { transitive = false }
+    }
     if (recipeViewers.contains('emi')) modLocalRuntime("dev.emi:emi-fabric:${rootProject.emi_version}")
 
 }

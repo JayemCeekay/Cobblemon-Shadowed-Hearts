@@ -4,7 +4,8 @@ def requiredByLoader = [
         neoforge: ['cobblemon', 'architectury-api', 'kotlin-for-forge']
 ]
 def sharedOptional = [
-        'accessories', 'asymmetric-battles-api', 'cobblemon-mega-showdown', 'cobblemon-tim-core',
+        'accessories', 'asymmetric-battles-api', 'cobblemon-horde-encounters', 'cobblemon-mega-showdown',
+        'cobblemon-sos-encounters', 'cobblemon-tim-core',
         'cobblemonraiddens', 'emi', 'jei', 'rctmod', 'yacl'
 ]
 
@@ -33,8 +34,7 @@ publishMods {
             requires(*requiredMods)
             optional(*optionalMods)
             optional('radical-cobblemon-trainers-api', 'lost-lore', 'roughly-enough-items', 'irisshaders',
-                    'cobblemon-battle-extras', 'cobblemon-sos-encounters',
-                    'cobblemon-horde-encounters', 'cobblemon-mid-battle-exp')
+                    'cobblemon-battle-extras', 'cobblemon-mid-battle-exp')
             optional(loader == 'fabric' ? 'ftb-chunks-fabric' : 'ftb-chunks-forge')
         }
 
@@ -48,16 +48,12 @@ publishMods {
             environment = CLIENT_AND_SERVER
             requires(*requiredMods)
             optional(*optionalMods)
-            // Lost Lore is published under poketwo. FTB Chunks, Horde Encounters and
-            // Mid-Battle EXP have no official Modrinth projects to reference.
+            // Lost Lore is published under poketwo. FTB Chunks and Mid-Battle EXP
+            // are listed on CurseForge only.
             optional('rctapi', 'poketwo', 'rei', 'iris')
             optional {
                 slug = 'cobblemon-battle-extras'
                 version = loader == 'fabric' ? 'ZMERSNGG' : 'kXNdY5X7' // 1.13.47
-            }
-            optional {
-                slug = 'cobblemon-sos-encounters'
-                version = loader == 'fabric' ? 'b8rMIAe9' : 'TA5QRqvw' // 1.3.0+1.21.1
             }
         }
     }

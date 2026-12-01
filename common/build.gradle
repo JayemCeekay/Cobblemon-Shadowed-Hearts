@@ -122,9 +122,9 @@ dependencies {
     modCompileOnly("maven.modrinth:yFqR0DNc:uWiIETYV")
 
     //iris shaders
-    modCompileOnly("maven.modrinth:YL57xq9U:zsoi0dso")
+    modCompileOnly("maven.modrinth:YL57xq9U:${rootProject.iris_fabric_version}")
     // Inspect Iris' actual mixin seam and core-shader state contract without launching it.
-    testRuntimeOnly("maven.modrinth:YL57xq9U:zsoi0dso")
+    testRuntimeOnly("maven.modrinth:YL57xq9U:${rootProject.iris_fabric_version}")
     // The optional add-on contributes the hovered MoveTile method. Its NeoForge jar uses the test suite's Mojang names.
     testRuntimeOnly("maven.modrinth:2iY8VFqL:kXNdY5X7") { transitive = false }
 

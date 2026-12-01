@@ -3,6 +3,7 @@ package com.jayemceekay.shadowedhearts.client.aura.shadow;
 import com.cobblemon.mod.common.client.gui.summary.widgets.ModelWidget;
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import com.cobblemon.mod.common.pokemon.RenderablePokemon;
+import com.jayemceekay.shadowedhearts.client.ClientEffects;
 import com.jayemceekay.shadowedhearts.client.ModShaders;
 import com.jayemceekay.shadowedhearts.client.particle.LuminousMoteEmitters;
 import com.jayemceekay.shadowedhearts.config.ShadowedHeartsConfigs;
@@ -46,21 +47,26 @@ public final class ShadowAuraEmitters {
         syncWorld(minecraft);
         if (clientLevel == null) return;
         long now = clientLevel.getGameTime();
+        boolean enabled = ShadowedHeartsConfigs.getInstance().getClientConfig().enableShadowAura();
         ACTIVE.entrySet().removeIf(entry -> {
-            if (!entry.getValue().isExpired(now)) return false;
-            entry.getValue().stopSound();
-            return true;
+            AuraInstance aura = entry.getValue();
+            if (aura.isExpired(now)) {
+                aura.stopSound();
+                if (!enabled || aura.bodySmokeFade(ShadowPokemonAuraSystem.worldSmokeTickForFrame(now), 0f) <= 0f) return true;
+                Entity owner = aura.getEntity();
+                return owner == null || owner != clientLevel.getEntity(entry.getKey())
+                        || !ClientEffects.signatureBodyHaze() || !ClientEffects.auraVisible();
+            }
+            // Accessibility settings may hide only the visuals.
+            if (enabled) aura.updateSound();
+            else aura.stopSound();
+            return false;
         });
-        if (!ShadowedHeartsConfigs.getInstance().getClientConfig().enableShadowAura()) {
-            ACTIVE.values().forEach(AuraInstance::stopSound);
-        } else {
-            // Keep audio available when the accessibility override hides only aura visuals.
-            ACTIVE.values().forEach(AuraInstance::updateSound);
-        }
     }
 
     private static void syncWorld(Minecraft minecraft) {
         if (minecraft.level != clientLevel) {
+            ShadowPokemonAuraSystem.clear();
             ACTIVE.values().forEach(AuraInstance::stopSound);
             ACTIVE.clear();
             clientLevel = minecraft.level;
@@ -69,10 +75,9 @@ public final class ShadowAuraEmitters {
 
 
     /**
-     * Called by a networking handler when a state update arrives.
+     * Keep server state current even while the client has aura presentation disabled.
      */
     public static void receiveState(AuraStatePacket pkt) {
-        if (!ShadowedHeartsConfigs.getInstance().getClientConfig().enableShadowAura()) return;
         var mc = Minecraft.getInstance();
         if (mc == null || mc.level == null) return;
         syncWorld(mc);
@@ -127,14 +132,12 @@ public final class ShadowAuraEmitters {
      * Called by networking handler when a lifecycle update arrives.
      */
     public static void receiveLifecycle(AuraLifecyclePacket pkt) {
-        if (!ShadowedHeartsConfigs.getInstance().getClientConfig().enableShadowAura()) return;
         var mc = Minecraft.getInstance();
         if (mc == null || mc.level == null) return;
         syncWorld(mc);
         long now = mc.level.getGameTime();
         switch (pkt.getAction()) {
             case START -> {
-                // Replace any existing instance for this entity ID (handles rapid entity ID reuse on recall/swap)
                 Entity ent = mc.level.getEntity(pkt.getEntityId());
                 UUID newUuid = (ent != null) ? ent.getUUID() : null;
                 if (newUuid != null) {
@@ -148,18 +151,29 @@ public final class ShadowAuraEmitters {
                             }
                         }
                     }
+                    // The send-out broadcast and tracking sync can both reach the same viewer.
+                    AuraInstance current = ACTIVE.get(pkt.getEntityId());
+                    if (pkt.getSustainOverride() == AuraLifecyclePacket.PERSISTENT_SUSTAIN_TICKS
+                            && current != null && current.sustainTicks == AuraLifecyclePacket.PERSISTENT_SUSTAIN_TICKS
+                            && current.getEntity() == ent && newUuid.equals(current.entityUuid)
+                            && current.emission == Emission.ACTIVE && !current.isExpired(now)) return;
                 }
-                AuraInstance previous = ACTIVE.put(pkt.getEntityId(), new AuraInstance(pkt.getEntityId(), ent, now, FADE_IN, (pkt.getSustainOverride() > 0) ? pkt.getSustainOverride() : SUSTAIN, FADE_OUT, pkt.getX(), pkt.getY(), pkt.getZ(), pkt.getDx(), pkt.getDy(), pkt.getDz(), pkt.getBbw(), pkt.getBbh() * pkt.getHeightMultiplier(), pkt.getBbs(), pkt.getCorruption()));
+                int sustainTicks = pkt.getSustainOverride() > 0 ? pkt.getSustainOverride() : DEFAULT_SUSTAIN_TICKS;
+                AuraInstance previous = ACTIVE.put(pkt.getEntityId(), new AuraInstance(pkt.getEntityId(), ent,
+                        now, FADE_IN, sustainTicks, FADE_OUT, pkt.getX(), pkt.getY(), pkt.getZ(),
+                        pkt.getDx(), pkt.getDy(), pkt.getDz(), pkt.getBbw(), pkt.getBbh() * pkt.getHeightMultiplier(),
+                        pkt.getBbs(), pkt.getCorruption()));
                 if (previous != null) {
                     previous.stopSound();
                     ShadowPokemonAuraSystem.onPokemonDespawn(pkt.getEntityId());
                 }
             }
             case FADE_OUT -> {
-                ShadowPokemonAuraSystem.onPokemonDespawn(pkt.getEntityId());
+                boolean onModel = pkt.getFadeOnModel();
+                if (!onModel) ShadowPokemonAuraSystem.onPokemonDespawn(pkt.getEntityId());
                 LuminousMoteEmitters.stopEmission(pkt.getEntityId());
                 ACTIVE.computeIfPresent(pkt.getEntityId(), (id, inst) -> {
-                    inst.beginImmediateFadeOut(now, Math.max(1, pkt.getOutTicks()));
+                    inst.beginFadeOut(now, pkt.getOutTicks(), onModel);
                     return inst;
                 });
             }
@@ -168,9 +182,9 @@ public final class ShadowAuraEmitters {
         }
     }
 
-    // Timings (ticks): ~0.25s fade-in, ~5s sustain, ~0.5s fade-out
+    // START packets without an explicit sustain use the legacy three-minute duration.
     private static final int FADE_IN = 10;
-    private static final int SUSTAIN = 3600; // can be tuned; original recent value ~90-100
+    private static final int DEFAULT_SUSTAIN_TICKS = 3600;
     private static final int FADE_OUT = 10;
     // If a position update jumps farther than this squared distance, snap to avoid long lerp streaks
     private static final double TELEPORT_SNAP_DIST2 = 36.0; // 6 blocks squared
@@ -197,46 +211,43 @@ public final class ShadowAuraEmitters {
         long now = (mc != null && mc.level != null) ? mc.level.getGameTime() : 0L;
         ACTIVE.computeIfPresent(entityId, (id, inst) -> {
             inst.stopSound();
-            inst.beginImmediateFadeOut(now, 10);
+            inst.beginFadeOut(now, 10, false);
             return inst;
         });
     }
 
     public static float getFboAuraMaskStrength(PokemonEntity entity) {
+        AuraInstance aura = visibleModelAura(entity);
+        if (aura == null) return 0f;
+        var mc = Minecraft.getInstance();
+        return aura.maskStrength(aura.fadeFactor(mc.level.getGameTime()), mc.getTimer().getGameTimeDeltaPartialTick(true));
+    }
+
+    static AuraInstance visibleModelAura(PokemonEntity entity) {
         if (entity == null || !com.jayemceekay.shadowedhearts.client.ClientEffects.auraVisible()) {
-            return 0.0f;
+            return null;
         }
 
         var mc = Minecraft.getInstance();
         if (mc == null || mc.level == null) {
-            return 0.0f;
+            return null;
         }
 
         AuraInstance inst = ACTIVE.get(entity.getId());
-        if (inst == null || !inst.canEmitFrom(entity)) {
-            return 0.0f;
+        if (inst == null || !inst.canFollowModel(entity)) {
+            return null;
         }
 
-        long now = mc.level.getGameTime();
-        if (inst.isExpired(now)) {
-            return 0.0f;
-        }
-
+        // Removing the shard also removes its reader exemption. Finish the haze that was already visible.
+        if (inst.fadingOnModel()) return inst;
         boolean auraReaderRequired = ShadowedHeartsConfigs.getInstance().getShadowConfig().auraReaderRequiredForAura();
         if (auraReaderRequired && !SnagAccessoryBridgeHolder.INSTANCE.isAuraReaderEquipped(mc.player)) {
             if (!entity.getPokemon().cosmeticItem().is(ModItems.SHADOW_SHARD.get())) {
-                return 0.0f;
+                return null;
             }
         }
 
-        float fade = inst.fadeFactor(now);
-        float partialTicks = mc.getTimer().getGameTimeDeltaPartialTick(true);
-        float corruption = Mth.lerp(partialTicks, inst.prevCorruption, inst.lastCorruption);
-        if (fade <= 0.001f || corruption <= 0.01f) {
-            return 0.0f;
-        }
-
-        return Mth.clamp(fade * (0.55f + corruption * 0.65f), 0.0f, 1.0f);
+        return inst;
     }
 
     /** Compatibility entry point; GUI preview layout is owned by {@link ShadowPokemonAuraGuiRenderer}. */
@@ -325,14 +336,10 @@ public final class ShadowAuraEmitters {
                 ACTIVE.remove(en.getKey());
                 continue;
             }
-            if (inst.isExpired(now)) {
-                inst.stopSound();
-                ACTIVE.remove(en.getKey());
-                continue;
-            }
+            if (inst.emission != Emission.ACTIVE || inst.isExpired(now)) continue;
 
 
-            if (!(mc.level.getEntity(inst.entityId) instanceof PokemonEntity pokemon) || !inst.canEmitFrom(pokemon)) continue;
+            if (!(mc.level.getEntity(inst.entityId) instanceof PokemonEntity pokemon) || !inst.canFollowModel(pokemon)) continue;
             double ix = Mth.lerp(partialTicks, pokemon.xOld, pokemon.getX());
             double iy = Mth.lerp(partialTicks, pokemon.yOld, pokemon.getY());
             double iz = Mth.lerp(partialTicks, pokemon.zOld, pokemon.getZ());
@@ -352,12 +359,17 @@ public final class ShadowAuraEmitters {
         }
     }
 
+    private enum Emission { ACTIVE, FADING_ON_MODEL, DETACHED }
+
     public static final class AuraInstance {
-        private long startTick;
-        private int fadeInTicks;
-        private int sustainTicks;
+        private final long startTick;
+        private final int fadeInTicks;
+        private final int sustainTicks;
         private int fadeOutTicks;
-        private boolean emissionEnded;
+        private Emission emission = Emission.ACTIVE;
+        private long fadeOutStarted;
+        private float fadeOutStartStrength;
+        private double bodySmokeUntil = Double.NEGATIVE_INFINITY;
 
         // Entity reference for client-side interpolation
         private int entityId;
@@ -410,8 +422,8 @@ public final class ShadowAuraEmitters {
             return (entityRef != null) ? entityRef.get() : null;
         }
 
-        boolean canEmitFrom(PokemonEntity pokemon) {
-            if (emissionEnded || (entityUuid != null && !entityUuid.equals(pokemon.getUUID()))) return false;
+        boolean canFollowModel(PokemonEntity pokemon) {
+            if (emission == Emission.DETACHED || (entityUuid != null && !entityUuid.equals(pokemon.getUUID()))) return false;
             // Cobblemon begins shrinking before the authoritative FADE_OUT arrives.
             // Release this pose now; the already-emitted puffs finish their own simulation.
             if (!pokemon.isAlive() || pokemon.getBeamMode() == 3) {
@@ -426,6 +438,7 @@ public final class ShadowAuraEmitters {
         }
 
         public void updateSound() {
+            if (emission != Emission.ACTIVE && sound.sound() == null) return;
             var mc = Minecraft.getInstance();
             if (mc == null || mc.level == null || mc.isPaused()) return;
 
@@ -440,6 +453,8 @@ public final class ShadowAuraEmitters {
             boolean audible = mc.options.getSoundSourceVolume(SoundSource.MASTER) > 0
                     && mc.options.getSoundSourceVolume(SoundSource.NEUTRAL) > 0
                     && ShadowedHeartsConfigs.getInstance().getClientConfig().soundConfig().shadowAuraLoopVolume() > 0;
+            // Allow an existing loop to finish fading, but never restart it during fade-out.
+            if (emission != Emission.ACTIVE && audible) return;
             sound.update(mc.level.getGameTime(), audible, () -> new ShadowAuraSoundInstance(this),
                     instance -> !instance.isStopped() && mc.getSoundManager().isActive(instance),
                     mc.getSoundManager()::play, AuraInstance::disposeSound);
@@ -454,13 +469,59 @@ public final class ShadowAuraEmitters {
             Minecraft.getInstance().getSoundManager().stop(sound);
         }
 
-        void beginImmediateFadeOut(long now, int outTicks) {
-            emissionEnded = true;
-            this.startTick = now - (long) this.fadeInTicks - (long) this.sustainTicks;
-            this.fadeOutTicks = Math.max(1, outTicks);
+        void beginFadeOut(long now, int outTicks, boolean onModel) {
+            if (emission == Emission.ACTIVE) {
+                fadeOutStartStrength = fadeFactor(now);
+                fadeOutStarted = now;
+                fadeOutTicks = Math.max(1, outTicks);
+                emission = onModel ? Emission.FADING_ON_MODEL : Emission.DETACHED;
+            } else if (!onModel) {
+                emission = Emission.DETACHED;
+            }
+            clearBodySmoke();
+        }
+
+        boolean fadingOnModel() {
+            return emission == Emission.FADING_ON_MODEL;
+        }
+
+        private float remainingFade(long now, float partialTicks) {
+            return Mth.clamp(1f - ((now - fadeOutStarted) + partialTicks) / fadeOutTicks, 0f, 1f);
+        }
+
+        void clearBodySmoke() {
+            bodySmokeUntil = Double.NEGATIVE_INFINITY;
+        }
+
+        // A weak puff born late in the reveal contributes a shorter, fainter body fade.
+        // Store one deadline per source so rendering the tail never has to scan live puffs.
+        void recordBodySmoke(long gameTime, long smokeTick, int lifetime) {
+            if (emission == Emission.ACTIVE && lifetime > 0) {
+                bodySmokeUntil = Math.max(bodySmokeUntil, smokeTick + lifetime * (double) fadeFactor(gameTime));
+            }
+        }
+
+        float bodySmokeFade(long smokeTick, float partialTicks) {
+            float remaining = (float) (bodySmokeUntil - smokeTick - partialTicks);
+            float fraction = Mth.clamp(remaining / ShadowPokemonAuraSystem.MAX_SIGNATURE_SMOKE_LIFETIME, 0f, 1f);
+            return fraction * fraction;
+        }
+
+        float modelMaskStrength(long now, long smokeTick, float partialTicks) {
+            if (fadingOnModel()) {
+                return maskStrength(fadeOutStartStrength, partialTicks) * remainingFade(now, partialTicks);
+            }
+            return maskStrength(Math.max(fadeFactor(now), bodySmokeFade(smokeTick, partialTicks)), partialTicks);
+        }
+
+        float maskStrength(float fade, float partialTicks) {
+            float corruption = Mth.lerp(partialTicks, prevCorruption, lastCorruption);
+            if (fade <= 0.001f || corruption <= 0.01f) return 0f;
+            return Mth.clamp(fade * (0.55f + corruption * 0.65f), 0f, 1f);
         }
 
         public boolean isExpired(long now) {
+            if (emission != Emission.ACTIVE) return now - fadeOutStarted >= fadeOutTicks;
             long total = (long) fadeInTicks + (long) sustainTicks + (long) fadeOutTicks;
             boolean originalExpired = now - startTick >= total;
             if (originalExpired) {
@@ -471,6 +532,7 @@ public final class ShadowAuraEmitters {
         }
 
         public float fadeFactor(long now) {
+            if (emission != Emission.ACTIVE) return fadeOutStartStrength * remainingFade(now, 0f);
             float normalFade = 0f;
             long age = Math.max(0, now - startTick);
             long fi = this.fadeInTicks;

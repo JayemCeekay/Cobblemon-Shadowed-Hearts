@@ -20,6 +20,7 @@ import com.cobblemon.mod.common.client.render.models.blockbench.repository.Rende
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import com.cobblemon.mod.common.pokemon.RenderablePokemon;
 import com.jayemceekay.shadowedhearts.client.ClientEffects;
+import com.jayemceekay.shadowedhearts.client.ball.DarkBallCaptureVfx;
 import com.jayemceekay.shadowedhearts.client.aura.shadow.AuraEmitterDebug.Kind;
 import com.jayemceekay.shadowedhearts.client.aura.shadow.ClassicAuraRegions.ClassicPartGeometry;
 import com.jayemceekay.shadowedhearts.client.aura.shadow.ClassicAuraRegions.ClassicRegion;
@@ -30,9 +31,9 @@ import com.jayemceekay.shadowedhearts.client.aura.shadow.ShadowAuraModelGeometry
 import com.jayemceekay.shadowedhearts.client.ModShaders;
 import com.jayemceekay.shadowedhearts.client.particle.LuminousMoteEmitters;
 import com.jayemceekay.shadowedhearts.client.render.DensityFboPipeline;
+import com.jayemceekay.shadowedhearts.client.render.VanillaWorldShaderFrame;
 import com.jayemceekay.shadowedhearts.client.moonwound.MoonwoundPixelationScale;
 import com.jayemceekay.shadowedhearts.config.AuraPixelationStyle;
-import com.jayemceekay.shadowedhearts.client.render.rendertypes.AuraRenderTypes;
 import com.jayemceekay.shadowedhearts.common.shadow.SHAspects;
 import com.jayemceekay.shadowedhearts.mixin.RenderTargetAccessor;
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -44,9 +45,6 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -103,7 +101,6 @@ public final class ShadowPokemonAuraSystem {
     private static final int FULLBRIGHT = 0x00F000F0;
     private static final int BONE_ANCHOR_CANDIDATE_MULTIPLIER = 4;
     private static final float BODY_CUBE_ANCHOR_BUDGET_FRACTION = 0.58f;
-    private static final float MIN_MASK_RENDER_QUALITY = 0.30f;
     private static final float MIN_PIXEL_MODEL_SIZE = 0.05f;
     private static final float SIGNATURE_SURFACE_RELEASE = 0.55f;
     private static final float SIGNATURE_WAKE_RELEASE = 0.36f;
@@ -112,9 +109,8 @@ public final class ShadowPokemonAuraSystem {
     // both the bright core and its violet halo.
     private static final float XD_FILAMENT_CORE_UV_HALF_WIDTH = 0.028f;
     private static final float XD_FILAMENT_HALO_UV_HALF_WIDTH = 0.105f;
+    static final int MAX_SIGNATURE_SMOKE_LIFETIME = 58;
     private static final RandomSource RANDOM = RandomSource.create();
-    private static final MultiBufferSource.BufferSource MASK_BUFFERS =
-            MultiBufferSource.immediate(new ByteBufferBuilder(786432));
 
     private static final List<Puff> ACTIVE = new ArrayList<>();
     private static final Map<Integer, SourceState> SOURCES = new ConcurrentHashMap<>();
@@ -126,7 +122,7 @@ public final class ShadowPokemonAuraSystem {
 
     private static long lastTickGameTime = Long.MIN_VALUE;
     private static long lastRenderFrameToken = Long.MIN_VALUE;
-    private static long lastMaskFrameToken = Long.MIN_VALUE;
+    private static long bodyHazeFrameToken = Long.MIN_VALUE;
     private static final Map<ShadowAuraStyle, Float> WORLD_PIXEL_LODS_THIS_FRAME =
             initialWorldPixelLods();
     private static boolean worldCompositePending;
@@ -136,10 +132,9 @@ public final class ShadowPokemonAuraSystem {
     private record WorldPixelGrid(AuraPixelationStyle style, double normalizedSize) { }
     private static final Map<ShadowAuraStyle, WorldPixelGrid> WORLD_PIXEL_GRIDS =
             new EnumMap<>(ShadowAuraStyle.class);
-    private static final Set<ShadowAuraRenderBatch> MASK_CAPTURED_BATCHES = new LinkedHashSet<>();
+    private record WorldBodyHaze(ShadowAuraRenderBatch batch, SignatureBodyHaze mesh, float strength) {}
+    private static final Map<Integer, WorldBodyHaze> BODY_HAZE = new LinkedHashMap<>();
     private static RenderedAnchorCapture activeRenderedAnchorCapture;
-    private static boolean maskCapturedThisFrame;
-    private static boolean renderingModelMask;
 
     private ShadowPokemonAuraSystem() {}
 
@@ -155,7 +150,7 @@ public final class ShadowPokemonAuraSystem {
 
         long gameTime = mc.level.getGameTime();
         Vec3 cameraPos = mc.gameRenderer.getMainCamera().getPosition();
-        float quality = auraQualityFor(entity, cameraPos, x, y, z, gameTime);
+        float quality = baseAuraQualityFor(entity, cameraPos, x, y, z, gameTime) * ClientEffects.auraQuality();
         SourceState state = SOURCES.computeIfAbsent(entity.getId(), id -> new SourceState(x, y, z));
         updateSourceStyle(
                 state,
@@ -164,8 +159,6 @@ public final class ShadowPokemonAuraSystem {
         state.modeTint = ShadowAuraRenderBatch.hasModeTint(entity.getAspects());
         if (state.style == ShadowAuraStyle.COLOSSEUM) LuminousMoteEmitters.observe(entity);
         state.lastSeenTick = gameTime;
-        state.fade = fade;
-        state.corruption = corruption;
         state.quality = quality;
         state.performanceBudget = AuraPerformanceBudget.forMode(ClientEffects.auraPerformanceMode());
         state.pixelCenterX = x;
@@ -209,44 +202,48 @@ public final class ShadowPokemonAuraSystem {
                 intensity, quality, WORLD_PARTICLES);
     }
 
-    public static void beginRenderedModelAnchorCapture(PokemonEntity entity, PoseStack renderStack, Bone rootPart) {
+    public static VertexConsumer beginRenderedModelAnchorCapture(PokemonEntity entity, RenderContext context,
+                                                                PoseStack renderStack, Bone rootPart, VertexConsumer buffer) {
         activeRenderedAnchorCapture = null;
         if (entity == null || renderStack == null || rootPart == null) {
-            return;
+            return buffer;
         }
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
-            return;
+            return buffer;
         }
         if (isIrisShadowRenderActive()) {
-            return;
+            return buffer;
         }
 
-        float strength = ShadowAuraEmitters.getFboAuraMaskStrength(entity);
-        if (strength <= 0.001f) {
-            return;
-        }
-
+        ShadowAuraEmitters.AuraInstance aura = ShadowAuraEmitters.visibleModelAura(entity);
+        if (aura == null) return buffer;
         float partialTicks = mc.getTimer().getGameTimeDeltaPartialTick(true);
         long gameTime = mc.level.getGameTime();
+        if (aura.fadingOnModel()) {
+            SourceState previous = SOURCES.get(entity.getId());
+            if (previous == null || previous.bodyHazeOwner != aura) return buffer;
+        }
+        float strength = aura.fadingOnModel() ? 0f : aura.maskStrength(aura.fadeFactor(gameTime), partialTicks);
+        float bodyHazeStrength = aura.modelMaskStrength(gameTime, worldSmokeTickForFrame(gameTime), partialTicks);
+        if (bodyHazeStrength <= 0.001f) return buffer;
+        ShadowAuraStyle style = ShadowAuraStyleResolver.resolve(entity);
+        if (strength <= 0.001f && (style != ShadowAuraStyle.SIGNATURE || !ClientEffects.signatureBodyHaze())) return buffer;
         double x = Mth.lerp(partialTicks, entity.xOld, entity.getX());
         double y = Mth.lerp(partialTicks, entity.yOld, entity.getY());
         double z = Mth.lerp(partialTicks, entity.zOld, entity.getZ());
         Vec3 cameraPos = mc.gameRenderer.getMainCamera().getPosition();
-        float quality = auraQualityFor(entity, cameraPos, x, y, z, gameTime);
+        float effectsScale = ClientEffects.auraQuality();
+        float quality = baseAuraQualityFor(entity, cameraPos, x, y, z, gameTime) * effectsScale;
 
         SourceState state = SOURCES.computeIfAbsent(entity.getId(), id -> new SourceState(x, y, z));
-        updateSourceStyle(
-                state,
-                ShadowAuraStyleResolver.resolve(entity));
+        updateSourceStyle(state, style);
         state.species = entity.getPokemon().getSpecies().getResourceIdentifier().toString();
         state.modeTint = ShadowAuraRenderBatch.hasModeTint(entity.getAspects());
         if (state.style == ShadowAuraStyle.COLOSSEUM) LuminousMoteEmitters.observe(entity);
         state.lastSeenTick = gameTime;
         if (state.style != ShadowAuraStyle.SIGNATURE) state.lastBoneTick = gameTime;
-        state.fade = strength;
-        state.corruption = 1.0f;
         state.quality = quality;
         state.pixelCenterX = x;
         state.pixelCenterY = y + entity.getBbHeight() * 0.5;
@@ -256,12 +253,21 @@ public final class ShadowPokemonAuraSystem {
         Vec3 sourceWorld = new Vec3(x, y, z);
         if (state.style == ShadowAuraStyle.SIGNATURE) {
             Matrix4f root = renderStack.last().pose();
-            if (!root.isFinite() || Math.abs(root.determinant3x3()) < 1.0e-12f) return;
+            if (!root.isFinite() || Math.abs(root.determinant3x3()) < 1.0e-12f) return buffer;
             state.updateSignaturePose(sourceWorld, cameraPos, root, gameTime);
+            float hazeStrength = bodyHazeStrength * AuraPerformanceBudget.bodyHazeVisibility(quality, effectsScale);
+            if (ClientEffects.signatureBodyHaze() && hazeStrength >= 0.001f) {
+                VertexConsumer capture = withBodyHazeCapture(entity, context, renderStack, buffer, state, hazeStrength,
+                        VanillaWorldShaderFrame.currentFrameId());
+                if (capture != buffer) state.bodyHazeOwner = aura;
+                buffer = capture;
+            }
         }
+        // The body can still fade with the smoke after births have stopped.
+        if (strength <= 0.001f) return buffer;
         int emissionInterval = boneEmissionInterval(quality);
         if (state.lastBoneEmitTick != Long.MIN_VALUE && gameTime - state.lastBoneEmitTick < emissionInterval) {
-            return;
+            return buffer;
         }
 
         // The world entity stack is camera-relative. Keep the mounted renderer's pivot
@@ -290,6 +296,7 @@ public final class ShadowPokemonAuraSystem {
                 candidateBudget,
                 bodyAnchorBudget
         );
+        return buffer;
     }
 
     public static void captureRenderedModelPart(ModelPart part, PoseStack stack) {
@@ -405,8 +412,11 @@ public final class ShadowPokemonAuraSystem {
     }
 
     public static void onPokemonDespawn(int entityId) {
+        WorldBodyHaze capture = BODY_HAZE.remove(entityId);
+        if (capture != null) capture.mesh.close();
         SourceState removed = SOURCES.remove(entityId);
         if (removed != null) {
+            removed.releaseBodySmoke();
             pendingEmitterMarkers = null;
             removed.classicAnchors.clear();
             removed.signatureAnchors.clear();
@@ -421,14 +431,13 @@ public final class ShadowPokemonAuraSystem {
             ACTIVE.clear();
             WORLD_PARTICLES.wisps.clear();
         }
+        SOURCES.values().forEach(SourceState::releaseBodySmoke);
         SOURCES.clear();
         lastTickGameTime = Long.MIN_VALUE;
         lastRenderFrameToken = Long.MIN_VALUE;
-        lastMaskFrameToken = Long.MIN_VALUE;
+        bodyHazeFrameToken = Long.MIN_VALUE;
         activeRenderedAnchorCapture = null;
-        maskCapturedThisFrame = false;
-        MASK_CAPTURED_BATCHES.clear();
-        renderingModelMask = false;
+        clearBodyHaze();
         resetWorldPixelLods();
         WORLD_PIXEL_GRIDS.clear();
         worldCompositePending = false;
@@ -992,6 +1001,7 @@ public final class ShadowPokemonAuraSystem {
         // Existing puffs retain the style captured at spawn so recall tails
         // and live aspect changes drain with their original material.
         state.style = safeStyle;
+        state.releaseBodySmoke();
         state.debugBirths = null;
         state.classicAnchors.clear();
         state.classicRegions.clear();
@@ -1052,73 +1062,32 @@ public final class ShadowPokemonAuraSystem {
         return new Matrix4f(rootPose).mul(new Matrix4f(rawToAura).invert());
     }
 
-    public static void renderModelMask(PokemonEntity entity,
-                                       ResourceLocation texture,
-                                       RenderContext context,
-                                       PoseStack stack,
-                                       Bone rootPart) {
-        if (renderingModelMask || entity == null || texture == null || context == null || rootPart == null) {
-            return;
-        }
-        if (ModShaders.SHADOW_POKEMON_AURA_MASK == null) {
-            return;
-        }
+    private static VertexConsumer withBodyHazeCapture(PokemonEntity entity, RenderContext context, PoseStack stack,
+                                                      VertexConsumer original, SourceState state, float hazeStrength, long frameToken) {
+        if (frameToken == lastRenderFrameToken || entity.isInvisible()
+                || context.request(RenderContext.Companion.getRENDER_STATE()) != RenderContext.RenderState.WORLD
+                || DarkBallCaptureVfx.wantsSnapshotCapture(entity)) return original;
 
-        float strength = ShadowAuraEmitters.getFboAuraMaskStrength(entity);
-        if (strength <= 0.001f) {
-            return;
-        }
+        advanceBodyHazeFrame(frameToken);
+        if (BODY_HAZE.containsKey(entity.getId())) return original;
+        ResourceLocation texture = context.request(RenderContext.Companion.getTEXTURE());
+        if (texture == null) return original;
+        SignatureBodyHaze mesh = SignatureBodyHaze.capture(stack, texture);
+        if (mesh == null) return original;
+        ShadowAuraRenderBatch batch = new ShadowAuraRenderBatch(state.style, state.modeTint);
+        BODY_HAZE.put(entity.getId(), new WorldBodyHaze(batch, mesh, hazeStrength));
+        return mesh.tee(original);
+    }
 
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) {
-            return;
-        }
+    private static void advanceBodyHazeFrame(long frameToken) {
+        if (frameToken == bodyHazeFrameToken) return;
+        clearBodyHaze();
+        bodyHazeFrameToken = frameToken;
+    }
 
-        float partialTicks = mc.getTimer().getGameTimeDeltaPartialTick(true);
-        Vec3 cameraPos = mc.gameRenderer.getMainCamera().getPosition();
-        double x = Mth.lerp(partialTicks, entity.xOld, entity.getX());
-        double y = Mth.lerp(partialTicks, entity.yOld, entity.getY());
-        double z = Mth.lerp(partialTicks, entity.zOld, entity.getZ());
-        float quality = auraQualityFor(entity, cameraPos, x, y, z, mc.level.getGameTime());
-        if (quality < MIN_MASK_RENDER_QUALITY) {
-            return;
-        }
-
-        long frameToken = currentFrameToken(mc, partialTicks);
-        if (frameToken != lastMaskFrameToken) {
-            lastMaskFrameToken = frameToken;
-            maskCapturedThisFrame = false;
-            MASK_CAPTURED_BATCHES.clear();
-        }
-
-        ShadowAuraStyle style = ShadowAuraStyleResolver.resolve(entity);
-        // Legacy model masks encode coverage in A. Colosseum reserves A for
-        // independently authored dark smoke and must only receive its material.
-        if (style == ShadowAuraStyle.COLOSSEUM) return;
-        ShadowAuraRenderBatch batch = new ShadowAuraRenderBatch(style,
-                ShadowAuraRenderBatch.hasModeTint(entity.getAspects()));
-        boolean clearForFirstMask = !MASK_CAPTURED_BATCHES.contains(batch);
-        if (!ShadowPokemonAuraFBO.beginDensityPass(
-                batch,
-                clearForFirstMask,
-                clearForFirstMask)) {
-            return;
-        }
-
-        try {
-            renderingModelMask = true;
-            setupMaskUniforms(entity);
-            RenderType maskType = AuraRenderTypes.shadowPokemonAuraMask(texture);
-            VertexConsumer consumer = MASK_BUFFERS.getBuffer(maskType);
-            rootPart.render(context, stack, consumer, FULLBRIGHT, OverlayTexture.NO_OVERLAY, packMaskColor(entity, strength));
-            MASK_BUFFERS.endBatch(maskType);
-            maskCapturedThisFrame = true;
-            MASK_CAPTURED_BATCHES.add(batch);
-        } finally {
-            renderingModelMask = false;
-            ShadowPokemonAuraFBO.endDensityPass(batch);
-        }
-
+    static void clearBodyHaze() {
+        for (WorldBodyHaze capture : BODY_HAZE.values()) capture.mesh.close();
+        BODY_HAZE.clear();
     }
 
     public static boolean isIrisShaderPackActive() {
@@ -1175,7 +1144,7 @@ public final class ShadowPokemonAuraSystem {
         if (!worldCompositePending) return;
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) {
+        if (mc.level == null || lastRenderFrameToken != VanillaWorldShaderFrame.currentFrameId()) {
             worldCompositePending = false;
             WORLD_PENDING_BATCHES.clear();
             pendingColosseumMoteFrame = null;
@@ -1254,7 +1223,7 @@ public final class ShadowPokemonAuraSystem {
         }
 
         long gameTime = mc.level.getGameTime();
-        long frameToken = currentFrameToken(mc, partialTicks);
+        long frameToken = VanillaWorldShaderFrame.currentFrameId();
         if (frameToken == lastRenderFrameToken) {
             return;
         }
@@ -1290,9 +1259,8 @@ public final class ShadowPokemonAuraSystem {
         boolean hasPuffs = !puffStyles.isEmpty();
         boolean hasLateMotes = LuminousMoteEmitters.hasColosseumParticles();
         Set<ShadowAuraRenderBatch> maskBatches = new LinkedHashSet<>();
-        if (maskCapturedThisFrame && lastMaskFrameToken == frameToken) {
-            maskBatches.addAll(MASK_CAPTURED_BATCHES);
-        }
+        advanceBodyHazeFrame(frameToken);
+        for (WorldBodyHaze capture : BODY_HAZE.values()) maskBatches.add(capture.batch);
         boolean hasModelMask = !maskBatches.isEmpty();
         pendingEmitterMarkers = ClientEffects.showAuraEmitters()
                 ? collectWorldEmitterMarkers(camera, frameToken, gameTime) : null;
@@ -1313,33 +1281,41 @@ public final class ShadowPokemonAuraSystem {
         Map<ShadowAuraStyle, List<WorldPixelContributor>>
                 visiblePixelContributors = new EnumMap<>(ShadowAuraStyle.class);
         // Keep presentation order stable across particle births and mode changes.
-        for (ShadowAuraRenderBatch batch : ShadowAuraRenderBatch.all()) {
-            ShadowAuraStyle style = batch.style();
-            if (!requestedBatches.contains(batch)) continue;
-            boolean styleHasPuffs = puffBatches.contains(batch)
-                    && ShadowPokemonAuraFBO.worldDensityShader(style) != null;
-            boolean styleHasMask = maskBatches.contains(batch);
-            boolean captureMoteDepth = hasLateMotes && style == ShadowAuraStyle.COLOSSEUM && !batch.modeTint();
-            if (styleHasPuffs || captureMoteDepth) {
-                if (!ShadowPokemonAuraFBO.beginDensityPass(
-                        batch,
-                        !styleHasMask,
-                        true)) {
-                    continue;
-                }
+        try {
+            for (ShadowAuraRenderBatch batch : ShadowAuraRenderBatch.all()) {
+                ShadowAuraStyle style = batch.style();
+                if (!requestedBatches.contains(batch)) continue;
+                boolean styleHasPuffs = puffBatches.contains(batch)
+                        && ShadowPokemonAuraFBO.worldDensityShader(style) != null;
+                boolean styleHasMask = maskBatches.contains(batch);
+                boolean captureMoteDepth = hasLateMotes && style == ShadowAuraStyle.COLOSSEUM && !batch.modeTint();
+                if (!styleHasPuffs && !styleHasMask && !captureMoteDepth) continue;
+                if (!ShadowPokemonAuraFBO.beginDensityPass(batch, true, true)) continue;
 
+                boolean drewDensity = false;
                 try {
-                    if (styleHasPuffs) visiblePixelContributors
-                            .computeIfAbsent(style, ignored -> new ArrayList<>())
-                            .addAll(renderDensitySplats(camera, partialTicks, batch));
+                    // The submitted base skin uses the same camera-relative space as the smoke.
+                    if (styleHasMask) {
+                        var rimBounds = SignatureBodyRimBounds.forCurrentView();
+                        for (WorldBodyHaze capture : BODY_HAZE.values()) {
+                            if (capture.batch.equals(batch)) {
+                                drewDensity |= capture.mesh.draw(capture.strength, (gameTime % 1200L) + partialTicks, false, rimBounds);
+                            }
+                        }
+                        if (drewDensity) ShadowPokemonAuraFBO.expandBodyRim(batch, rimBounds);
+                    }
+                    if (styleHasPuffs) {
+                        var contributors = visiblePixelContributors.computeIfAbsent(style, ignored -> new ArrayList<>());
+                        drewDensity |= renderDensitySplats(camera, partialTicks, batch, contributors);
+                    }
                 } finally {
                     ShadowPokemonAuraFBO.endDensityPass(batch);
                 }
                 if (captureMoteDepth) captureColosseumMoteFrame(camera, partialTicks, frameToken);
+                if (drewDensity) renderedBatches.add(batch);
             }
-            if (styleHasPuffs || styleHasMask) {
-                renderedBatches.add(batch);
-            }
+        } finally {
+            clearBodyHaze();
         }
         updateWorldPixelLodsForFrame(
                 visiblePixelContributors,
@@ -1433,7 +1409,7 @@ public final class ShadowPokemonAuraSystem {
                 frameToken, projection, modelView, sceneDepth, depthWidth, depthHeight, main.getWidth(), main.getHeight());
     }
 
-    static boolean compatibleMoteDepthSize(int depthWidth, int depthHeight, int outputWidth, int outputHeight) {
+    public static boolean compatibleMoteDepthSize(int depthWidth, int depthHeight, int outputWidth, int outputHeight) {
         if (depthWidth <= 0 || depthHeight <= 0 || outputWidth <= 0 || outputHeight <= 0) return false;
         // Scaled Iris views retain normalized depth alignment; allow only the
         // rounding error of two depth texels, not a changed/cropped aspect ratio.
@@ -1610,48 +1586,11 @@ public final class ShadowPokemonAuraSystem {
         };
     }
 
-    private static long currentFrameToken(Minecraft mc, float partialTicks) {
-        long frameToken = mc.getFrameTimeNs();
-        if (frameToken == 0L && mc.level != null) {
-            frameToken = (mc.level.getGameTime() << 20) ^ (long) (partialTicks * 1000.0f);
-        }
-        return frameToken;
-    }
-
-    private static int packMaskColor(PokemonEntity entity, float strength) {
-        boolean hyperMode = entity.getAspects() != null && entity.getAspects().contains(SHAspects.HYPER_MODE);
-        int alpha = Math.round(Mth.clamp(strength, 0.0f, 1.0f) * 255.0f);
-        int hot = hyperMode ? 58 : 24;
-        int core = hyperMode ? 232 : 206;
-        return (alpha << 24) | (hot << 16) | (core << 8) | 255;
-    }
-
-    private static void setupMaskUniforms(PokemonEntity entity) {
-        var shader = ModShaders.SHADOW_POKEMON_AURA_MASK;
-        if (shader == null) {
-            return;
-        }
-
-        float modelSize = Math.max(entity.getBbWidth(), entity.getBbHeight());
-        float expand = Mth.clamp(modelSize * 0.075f, 0.045f, 0.22f);
-        float screenExpand = Mth.clamp(0.0045f + modelSize * 0.0008f, 0.0045f, 0.010f);
-
-        Uniform uExpand = shader.getUniform("AuraExpand");
-        if (uExpand != null) {
-            uExpand.set(expand);
-        }
-        Uniform uScreenExpand = shader.getUniform("AuraScreenExpand");
-        if (uScreenExpand != null) {
-            uScreenExpand.set(screenExpand);
-        }
-    }
-
-    private static float auraQualityFor(PokemonEntity entity, Vec3 cameraPos, double x, double y, double z, long gameTime) {
+    private static float baseAuraQualityFor(PokemonEntity entity, Vec3 cameraPos, double x, double y, double z, long gameTime) {
         float modelSize = Math.max(entity.getBbWidth(), entity.getBbHeight());
         double centerY = y + entity.getBbHeight() * 0.5;
         double distance = cameraPos.distanceTo(new Vec3(x, centerY, z));
-        return AuraPerformanceBudget.auraQuality(modelSize, distance, activeAuraSourceCount(gameTime))
-                * ClientEffects.auraQuality();
+        return AuraPerformanceBudget.auraQuality(modelSize, distance, activeAuraSourceCount(gameTime));
     }
 
     private static int activeAuraSourceCount(long gameTime) {
@@ -2147,8 +2086,9 @@ public final class ShadowPokemonAuraSystem {
         if (sites.isEmpty() || strength <= 0.001f) return;
 
         float modelSize = frame.modelSize();
+        float giantModel = SignatureSurfaceLayout.giantModelFraction(modelSize);
         // The hitbox fallback has no extra sites. Only the larger posed layouts need a higher ceiling.
-        int maxBirths = sites.getFirst().source() == AnchorSource.SHELL ? 36 : 40;
+        int maxBirths = sites.getFirst().source() == AnchorSource.SHELL ? 36 : 40 + Math.round(8 * giantModel);
         int fullRate = Mth.clamp(Math.round(10f + sites.size() * 0.16f + modelSize * 1.5f), 12, maxBirths);
         float rate = state.performanceBudget.signatureFillCount(fullRate) * adaptiveEmitterScale(quality);
         state.surfaceBirthCarry += rate * Mth.clamp(strength, 0.0f, 1.0f);
@@ -2159,29 +2099,35 @@ public final class ShadowPokemonAuraSystem {
         float largeModel = smoothstep(1.0f, 3.0f, modelSize);
         boolean performance = state.performanceBudget == AuraPerformanceBudget.PERFORMANCE;
         float widthScale = Mth.lerp(largeModel, 0.80f, performance ? 0.92f : 0.85f);
+        float maxPuffSize = Mth.lerp(giantModel, 1.55f, 3.10f);
         float densityScale = performance ? Mth.lerp(largeModel, 0.50f, 0.72f)
                 : Mth.lerp(largeModel, 0.42f, 0.52f);
         int cursor = Math.floorMod(state.surfaceEmitterCursor, sites.size());
+        int longestSmokeLifetime = 0;
         for (int i = 0; i < Math.min(births, sites.size()); i++) {
-            spawnSurfacePuff(state, sites.get(cursor), modelSize, widthScale, strength * densityScale, particles);
+            int lifetime = spawnSurfacePuff(state, sites.get(cursor), modelSize, widthScale, maxPuffSize, strength * densityScale, particles);
+            longestSmokeLifetime = Math.max(longestSmokeLifetime, lifetime);
             cursor = (cursor + 1) % sites.size();
         }
         state.surfaceEmitterCursor = cursor;
+        if (state.bodyHazeOwner != null) {
+            state.bodyHazeOwner.recordBodySmoke(state.lastSeenTick, particles.tickSerial, longestSmokeLifetime);
+        }
     }
 
-    private static void spawnSurfacePuff(SourceState state, BoneAnchor site, float modelSize,
-                                         float widthScale, float strength, ParticleRuntime particles) {
+    private static int spawnSurfacePuff(SourceState state, BoneAnchor site, float modelSize,
+                                         float widthScale, float maxPuffSize, float strength, ParticleRuntime particles) {
         RandomSource random = particles.random;
         Vec3 normal = site.normal();
         // Let widely spaced sites on long wings and tails cover a larger patch of skin.
-        float size = widthScale * Mth.clamp(0.42f + modelSize * 0.14f + site.localScale() * 0.68f, 0.48f, 1.55f);
+        float size = widthScale * Mth.clamp(0.42f + modelSize * 0.14f + site.localScale() * 0.68f, 0.48f, maxPuffSize);
         float roll = random.nextFloat();
         PuffType type;
         int lifetime;
         float density;
         if (roll < 0.50f) {
             type = PuffType.BROAD_HAZE;
-            lifetime = 42 + random.nextInt(17);
+            lifetime = random.nextIntBetweenInclusive(42, MAX_SIGNATURE_SMOKE_LIFETIME);
             density = 0.60f;
         } else if (roll < 0.85f) {
             type = PuffType.CORE_HAZE;
@@ -2217,6 +2163,7 @@ public final class ShadowPokemonAuraSystem {
             puff.wakeReleaseAge = Mth.ceil(lifetime * SIGNATURE_WAKE_RELEASE);
         }
         particles.add(puff);
+        return type == PuffType.BROAD_HAZE || type == PuffType.CORE_HAZE ? lifetime : 0;
     }
 
     private static void followSignatureSurface(Puff puff, long tick) {
@@ -2260,7 +2207,13 @@ public final class ShadowPokemonAuraSystem {
         return AuraPerformanceBudget.adaptivePuffLimit(SOURCES.size());
     }
 
-    private static void tickToGameTime(long gameTime) {
+    static long worldSmokeTickForFrame(long gameTime) {
+        // Model capture precedes the density pass that advances Signature by one simulation step.
+        boolean willStep = lastTickGameTime != Long.MIN_VALUE && gameTime > lastTickGameTime;
+        return WORLD_PARTICLES.tickSerial + (willStep ? 1 : 0);
+    }
+
+    static void tickToGameTime(long gameTime) {
         if (lastTickGameTime == Long.MIN_VALUE) {
             lastTickGameTime = gameTime;
             return;
@@ -2406,10 +2359,11 @@ public final class ShadowPokemonAuraSystem {
         }
     }
 
-    private static List<WorldPixelContributor> renderDensitySplats(
+    private static boolean renderDensitySplats(
             Camera camera,
             float partialTicks,
-            ShadowAuraRenderBatch batch) {
+            ShadowAuraRenderBatch batch,
+            List<WorldPixelContributor> visiblePixelContributors) {
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
@@ -2481,8 +2435,6 @@ public final class ShadowPokemonAuraSystem {
         Vector4f clipCorner1 = new Vector4f();
         Vector4f clipCorner2 = new Vector4f();
         Vector4f clipCorner3 = new Vector4f();
-        List<WorldPixelContributor> visiblePixelContributors =
-                new ArrayList<>();
         float[] savedShaderColor = RenderSystem.getShaderColor().clone();
 
         try {
@@ -2560,24 +2512,26 @@ public final class ShadowPokemonAuraSystem {
                 puffClipTransform.transform(
                         clipCorner3.set(-1.0f, 1.0f, 0.0f, 1.0f)
                 );
-                if (projectedPuffOverlapsViewport(
+                if (!projectedPuffOverlapsViewport(
                         clipCorner0,
                         clipCorner1,
                         clipCorner2,
                         clipCorner3
                 )) {
-                    double pixelDistance = sourceCameraDistance(
+                    stack.popPose();
+                    continue;
+                }
+                double pixelDistance = sourceCameraDistance(
+                        puff.source,
+                        camPos,
+                        distance
+                );
+                if (Double.isFinite(pixelDistance)) {
+                    includeWorldPixelContributor(
+                            visiblePixelContributors,
                             puff.source,
-                            camPos,
-                            distance
+                            pixelDistance
                     );
-                    if (Double.isFinite(pixelDistance)) {
-                        includeWorldPixelContributor(
-                                visiblePixelContributors,
-                                puff.source,
-                                pixelDistance
-                        );
-                    }
                 }
 
                 float broadWeight = switch (puff.type) {
@@ -2649,6 +2603,7 @@ public final class ShadowPokemonAuraSystem {
                                 ? null : visiblePixelContributors, viewProjection);
             }
             MeshData mesh = buf.build();
+            boolean drewDensity = mesh != null;
             if (mesh != null) {
                 BufferUploader.drawWithShader(mesh);
             }
@@ -2660,8 +2615,10 @@ public final class ShadowPokemonAuraSystem {
                             gameTime,
                             false);
                     BufferUploader.drawWithShader(filamentMesh);
+                    drewDensity = true;
                 }
             }
+            return drewDensity;
         } finally {
             if (filamentAllocator != null) {
                 filamentAllocator.close();
@@ -2673,7 +2630,6 @@ public final class ShadowPokemonAuraSystem {
             RenderSystem.depthMask(true);
             RenderSystem.enableDepthTest();
         }
-        return visiblePixelContributors;
     }
 
     private static void addPuffVertices(BufferBuilder buffer,
@@ -2998,13 +2954,18 @@ public final class ShadowPokemonAuraSystem {
         double surfaceBirthCarry;
         long surfacePoseTick;
         final Map<Object, BoneAnchor> signatureAnchors = new HashMap<>();
-        float fade = 1.0f;
-        float corruption = 1.0f;
+        ShadowAuraEmitters.AuraInstance bodyHazeOwner;
         float quality = 1.0f;
         AuraPerformanceBudget performanceBudget = AuraPerformanceBudget.QUALITY;
         float stableWorldPixelLod = maximumWorldPixelLod(
                 ShadowPokemonAuraFBO.maximumWorldPixelSize());
         final float seed;
+
+        void releaseBodySmoke() {
+            if (bodyHazeOwner == null) return;
+            bodyHazeOwner.clearBodySmoke();
+            bodyHazeOwner = null;
+        }
 
         SourceState(double x, double y, double z) {
             this(x, y, z, RANDOM);
@@ -3099,6 +3060,8 @@ public final class ShadowPokemonAuraSystem {
                                              Matrix4f transform, float widthScale, boolean gui, Boolean modeTint,
                                              List<WorldPixelContributor> pixelContributors, Matrix4f clipTransform) {
         ShadowAuraStyleProfile.RenderTuning tuning = ShadowAuraStyleProfiles.forStyle(style).render();
+        Vector4f[] clipCorners = clipTransform == null ? null
+                : new Vector4f[] {new Vector4f(), new Vector4f(), new Vector4f(), new Vector4f()};
         synchronized (particles.active) {
             for (WispParticle particle : particles.wisps) {
                 if (particle.style != style || (modeTint != null
@@ -3107,7 +3070,7 @@ public final class ShadowPokemonAuraSystem {
                 float alpha = wisp.opacity(partial) * tuning.coverageScale() * tuning.opacityScale() * tuning.wispChannelScale();
                 if (alpha <= 0.001f) continue;
                 Vec3[] corners = xdBillboardCorners(wisp, partial, camera, transform, widthScale, gui);
-                includeRibbonPixelContributor(pixelContributors, particle.source, corners, clipTransform, camera);
+                if (!acceptRibbonQuad(corners, clipTransform, clipCorners, pixelContributors, particle.source, camera)) continue;
                 float seed = wisp.seed();
                 float life = wisp.life(partial);
                 float role = wisp.materialRole();
@@ -3131,7 +3094,7 @@ public final class ShadowPokemonAuraSystem {
                     double flutter = .70 + .30 * Math.abs(Math.cos(time * .075 + flake.rotation));
                     Vec3 center = ribbonRenderPoint(position, camera, transform, gui);
                     Vec3[] corners = xdBillboardQuad(center, transform, gui, size * 1.30 * flutter, size * 1.05, roll);
-                    includeRibbonPixelContributor(pixelContributors, flake.source, corners, clipTransform, camera);
+                    if (!acceptRibbonQuad(corners, clipTransform, clipCorners, pixelContributors, flake.source, camera)) continue;
                     float life = Mth.clamp((float) time / flake.lifetime, 0, 1);
                     addRibbonVertex(buffer, corners[0], 0, 0, flake.lodRoll, life, 0, alpha);
                     addRibbonVertex(buffer, corners[1], 1, 0, flake.lodRoll, life, 0, alpha);
@@ -3142,18 +3105,19 @@ public final class ShadowPokemonAuraSystem {
         }
     }
 
-    /** World transform is camera-to-world rotation; GUI transform maps the center to pixels. */
-    private static void includeRibbonPixelContributor(List<WorldPixelContributor> contributors,
-                                                       SourceState source, Vec3[] corners,
-                                                       Matrix4f clipTransform, Vec3 camera) {
-        if (contributors == null || source == null || clipTransform == null) return;
-        Vector4f[] projected = new Vector4f[4];
+    /** World filaments use the same conservative clip test as puffs. GUI clips during composite. */
+    private static boolean acceptRibbonQuad(Vec3[] corners, Matrix4f clipTransform, Vector4f[] projected,
+                                            List<WorldPixelContributor> contributors, SourceState source, Vec3 camera) {
+        if (clipTransform == null) return true;
         for (int i = 0; i < 4; i++) {
             Vec3 point = corners[i];
-            projected[i] = clipTransform.transform(new Vector4f((float) point.x, (float) point.y, (float) point.z, 1));
+            clipTransform.transform(projected[i].set((float) point.x, (float) point.y, (float) point.z, 1));
         }
-        if (projectedPuffOverlapsViewport(projected[0], projected[1], projected[2], projected[3]))
+        if (!projectedPuffOverlapsViewport(projected[0], projected[1], projected[2], projected[3])) return false;
+        if (contributors != null && source != null) {
             includeWorldPixelContributor(contributors, source, sourceCameraDistance(source, camera, Double.NaN));
+        }
+        return true;
     }
 
     static Vec3[] xdBillboardCorners(ClassicAuraWisp wisp, float partial, Vec3 camera,

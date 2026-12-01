@@ -13,6 +13,7 @@ import com.jayemceekay.shadowedhearts.data.SpeciesTagManager;
 import com.jayemceekay.shadowedhearts.world.gen.ImpactLocationSelector;
 import com.jayemceekay.shadowedhearts.world.umbrafall.UmbrafallProximity;
 import com.jayemceekay.shadowedhearts.network.aura.AuraBroadcastQueue;
+import com.jayemceekay.shadowedhearts.network.aura.AuraLifecyclePacket;
 import com.jayemceekay.shadowedhearts.network.S2CUtils;
 import com.jayemceekay.shadowedhearts.registry.ModSounds;
 import kotlin.Unit;
@@ -91,7 +92,7 @@ public final class WildShadowSpawnListener {
 
             // Broadcast specialized aura for wild spawn: 2.5x height for 30 seconds (600 ticks)
             // If it's holding a Shadow Shard, make it 24/7.
-            int sustain = ShadowAspectUtil.isHoldingShadowShard(pokemon) ? Integer.MAX_VALUE / 2 : 600;
+            int sustain = ShadowAspectUtil.isHoldingShadowShard(pokemon) ? AuraLifecyclePacket.PERSISTENT_SUSTAIN_TICKS : 600;
             AuraBroadcastQueue.queueBroadcast(entity, 2.5f, sustain);
 
             return Unit.INSTANCE;

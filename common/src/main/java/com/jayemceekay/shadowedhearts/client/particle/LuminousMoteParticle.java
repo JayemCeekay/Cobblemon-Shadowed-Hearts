@@ -203,16 +203,15 @@ public class LuminousMoteParticle extends TextureSheetParticle {
     public void render(VertexConsumer vertices, Camera camera, float partialTicks) {
         if (!com.jayemceekay.shadowedhearts.client.ClientEffects.auraVisible()
                 || com.jayemceekay.shadowedhearts.client.ClientEffects.ambientDensity() == 0) return;
-        // Colosseum draws after smoke. Signature keeps the engine pass except
-        // for Fabulous, whose alpha-layer combine cannot preserve additive light.
+        // The engine selects visible Signature motes here. Draw their light after the smoke.
         if (!colosseum) {
-            if (LuminousMoteFabulousRenderer.queue(this)) return;
+            if (SignatureMoteRenderer.queue(this)) return;
             updateAuraColor();
             super.render(vertices, camera, partialTicks);
         }
     }
 
-    void renderFabulousLate(VertexConsumer vertices, Camera camera, float partialTicks) {
+    void renderSignatureLate(VertexConsumer vertices, Camera camera, float partialTicks) {
         if (!com.jayemceekay.shadowedhearts.client.ClientEffects.auraVisible()
                 || com.jayemceekay.shadowedhearts.client.ClientEffects.ambientDensity() == 0) return;
         if (colosseum || !isAlive()) return;

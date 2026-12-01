@@ -41,6 +41,13 @@ public class AuraBroadcastQueue {
         }
     }
 
+    static void cancelShardReveal(Entity entity) {
+        synchronized (QUEUE) {
+            QUEUE.removeIf(task -> task.entity == entity
+                    && task.sustainOverride == AuraLifecyclePacket.PERSISTENT_SUSTAIN_TICKS);
+        }
+    }
+
     private static class BroadcastTask {
         Entity entity;
         float heightMultiplier;

@@ -1,11 +1,13 @@
 #version 150
 
+#define SHADOW_AURA_GUI_NOISE_LOOP
 #moj_import <shadowedhearts:shadow_pokemon_aura_density.glsl>
 
 uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float AuraTime;
 uniform float AuraNoiseScale;
+uniform float AuraNoiseDepthScale = 1.0;
 uniform float AuraMaskFalloff;
 
 in vec4 vertexColor;
@@ -21,7 +23,7 @@ void main() {
     fragColor = shadowPokemonAuraDensity(
             texColor,
             vertexColor * ColorModulator,
-            worldPos,
+            vec3(worldPos.xy, worldPos.z * AuraNoiseDepthScale),
             AuraTime,
             AuraNoiseScale,
             AuraMaskFalloff

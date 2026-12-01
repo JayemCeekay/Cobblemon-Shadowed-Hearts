@@ -10,8 +10,10 @@ import com.jayemceekay.shadowedhearts.client.moonwound.MoonwoundPixelationScale;
 import com.jayemceekay.shadowedhearts.config.AuraPixelationStyle;
 import com.jayemceekay.shadowedhearts.config.ShadowedHeartsConfigs;
 import com.mojang.blaze3d.shaders.Uniform;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
+import org.lwjgl.opengl.GL11;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -59,6 +61,26 @@ public final class ShadowPokemonAuraFBO {
                                     boolean clearTarget,
                                     boolean copyMainDepth) {
         return pipeline(batch).beginDensityPass(clearTarget, copyMainDepth);
+    }
+
+    /** Only posed body density has been written at this point. Puffs accumulate after the rim. */
+    static void expandBodyRim(ShadowAuraRenderBatch batch, SignatureBodyRimBounds rimBounds) {
+        ShaderInstance rim = ModShaders.SHADOW_POKEMON_AURA_BODY_RIM;
+        if (rimBounds == null || rim == null) return;
+        DensityFboPipeline pipeline = pipeline(batch);
+        int divisor = renderSettings(batch.style(), ClientEffects.auraPerformanceMode()).resolutionDivisor();
+        float radius = 8.0f / divisor;
+        var bounds = rimBounds.pixels(pipeline.getTargetWidth(), pipeline.getTargetHeight(), radius);
+        if (bounds == null) return;
+        int depthFunction = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+        boolean reversed = depthFunction == GL11.GL_GREATER || depthFunction == GL11.GL_GEQUAL;
+        pipeline.filterDensityInPlace(rim, shader -> {
+            int sceneDepth = pipeline.getDensityDepthTextureId();
+            RenderSystem.setShaderTexture(1, sceneDepth);
+            shader.setSampler("Sampler1", sceneDepth);
+            shader.safeGetUniform("RimRadius").set(radius);
+            shader.safeGetUniform("RimDepthSign").set(reversed ? -1.0f : 1.0f);
+        }, bounds);
     }
 
     public static void endDensityPass() {

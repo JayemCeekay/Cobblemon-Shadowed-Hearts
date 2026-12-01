@@ -48,6 +48,11 @@ public final class AuraPerformanceBudget {
         return Mth.clamp(1.0f - Math.max(0, activeSources - 1) * 0.08f, 0.58f, 1.0f);
     }
 
+    static float bodyHazeVisibility(float quality, float effectsScale) {
+        // Both the score and its distant-model floor include accessibility scaling.
+        return smoothstep(MIN_AURA_QUALITY * effectsScale, 0.30f, quality);
+    }
+
     static int boneEmissionInterval(float quality) {
         if (quality >= 0.78f) {
             return 1;

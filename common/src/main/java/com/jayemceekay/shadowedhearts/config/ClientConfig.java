@@ -33,6 +33,7 @@ public final class ClientConfig implements IClientConfig, ISoundConfig {
         public ModConfigSpec.BooleanValue enableShadowAura;
         public ModConfigSpec.BooleanValue debugShadowAuraEmitters;
         public ModConfigSpec.EnumValue<AuraRenderQuality> auraRenderQuality;
+        public ModConfigSpec.BooleanValue signatureBodyHaze;
         public ModConfigSpec.EnumValue<AuraPixelationStyle> signatureAuraPixelation;
         public ModConfigSpec.EnumValue<AuraPixelationStyle> colosseumAuraPixelation;
         public ModConfigSpec.EnumValue<AuraPixelationStyle> xdAuraPixelation;
@@ -113,6 +114,10 @@ public final class ClientConfig implements IClientConfig, ISoundConfig {
                     .comment("Shadow aura rendering in the world and menu previews: QUALITY preserves full detail; PERFORMANCE reduces rendering detail for all three styles. This is a local visual preference, independent of accessibility and pixelation settings.")
                     .translation("shadowedhearts.configuration.client.shadowAura.renderingQuality")
                     .defineEnum("renderingQuality", AuraRenderQuality.QUALITY);
+            signatureBodyHaze = builder
+                    .comment("Add animated haze over the visible body of Signature Shadow Pokemon in the world and menu previews.")
+                    .translation("shadowedhearts.configuration.client.shadowAura.signatureBodyHaze")
+                    .define("signatureBodyHaze", true);
             signatureAuraPixelation = builder
                     .comment("Signature aura appearance in the world and menu previews: PIXELATED preserves the existing appearance, SMOOTH removes the pixel grid, and CHUNKY uses larger texels. This is a local visual preference.")
                     .translation("shadowedhearts.configuration.client.shadowAura.signaturePixelation")
@@ -344,6 +349,11 @@ public final class ClientConfig implements IClientConfig, ISoundConfig {
     public AuraRenderQuality auraRenderQuality() {
         if (!isLoaded()) return IClientConfig.super.auraRenderQuality();
         return DATA.auraRenderQuality.get();
+    }
+
+    @Override
+    public boolean signatureBodyHaze() {
+        return isLoaded() ? DATA.signatureBodyHaze.get() : IClientConfig.super.signatureBodyHaze();
     }
 
     @Override

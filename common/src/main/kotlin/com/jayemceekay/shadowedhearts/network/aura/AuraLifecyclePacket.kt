@@ -24,6 +24,10 @@ data class AuraLifecyclePacket(
 ) : NetworkPacket<AuraLifecyclePacket> {
     override val id: ResourceLocation = ID
 
+    // Zero sustain on FADE_OUT fades the attached aura while its Pokémon remains in the world.
+    // Recall and despawn use the original FADE_OUT defaults and release the pose immediately.
+    val fadeOnModel: Boolean get() = action == Action.FADE_OUT && sustainOverride == 0
+
     override fun encode(buf: RegistryFriendlyByteBuf) {
         buf.writeVarInt(entityId)
         buf.writeVarInt(action.ordinal)
@@ -48,6 +52,7 @@ data class AuraLifecyclePacket(
     }
 
     companion object {
+        const val PERSISTENT_SUSTAIN_TICKS = Int.MAX_VALUE / 2
         val ID = ResourceLocation.fromNamespaceAndPath(Shadowedhearts.MOD_ID, "aura_lifecycle")
 
         fun decode(buf: RegistryFriendlyByteBuf): AuraLifecyclePacket {

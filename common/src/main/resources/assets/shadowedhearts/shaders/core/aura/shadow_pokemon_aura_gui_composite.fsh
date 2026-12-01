@@ -1,5 +1,6 @@
 #version 150
 
+#define SHADOW_AURA_GUI_NOISE_LOOP
 #moj_import <shadowedhearts:shadow_pokemon_aura_composite.glsl>
 
 uniform sampler2D Sampler0;

@@ -10,6 +10,7 @@ public interface IClientConfig extends IModConfig {
     default boolean enableShadowAura() { return true; }
     default boolean debugShadowAuraEmitters() { return false; }
     default AuraRenderQuality auraRenderQuality() { return AuraRenderQuality.QUALITY; }
+    default boolean signatureBodyHaze() { return true; }
     default AuraPixelationStyle signatureAuraPixelation() { return AuraPixelationStyle.PIXELATED; }
     default AuraPixelationStyle colosseumAuraPixelation() { return AuraPixelationStyle.SMOOTH; }
     default AuraPixelationStyle xdAuraPixelation() { return AuraPixelationStyle.SMOOTH; }

@@ -26,7 +26,7 @@ final class SignatureSurfaceLayout {
     private static final int GRID = 24;
     private static final int CELLS = GRID * GRID;
     private static final int MIN_BASE_SITES = 48;
-    private static final int MAX_BASE_SITES = 128;
+    private static final int STANDARD_BASE_SITE_LIMIT = 128;
     private static final Vec3[] SHELL = fallbackDirections();
     // Multiple entities can render the same baked model. A cached layout itself references the parts,
     // so both sides of this render-thread cache must be weak across model/resource reload.
@@ -187,6 +187,11 @@ final class SignatureSurfaceLayout {
         return shell;
     }
 
+    /** Scale up between 4.5 and 8 blocks using the full-size hitbox, independent of zoom and send-out animation. */
+    static float giantModelFraction(float modelSize) {
+        return Math.clamp((modelSize - 4.5f) / (8.0f - 4.5f), 0.0f, 1.0f);
+    }
+
     private record Quad(int owner, ModelPart.Cube cube, int faceIndex, Face face,
                         Vector3d origin, Vector3d u, Vector3d v, Vector3d normal) {}
     // On a face edge, rim is 0/1 for u=0/1 and 2/3 for v=0/1.
@@ -244,8 +249,9 @@ final class SignatureSurfaceLayout {
             projectedArea += extent.get((axis + 1) % 3) * extent.get((axis + 2) % 3) / CELLS;
         }
         // Logical size is stable during send-out, even when the first rendered pose is nearly zero scale.
+        int baseSiteLimit = STANDARD_BASE_SITE_LIMIT + Math.round(48 * giantModelFraction(modelSize));
         int baseSites = (int)Math.clamp(Math.ceil(32 + 18 * modelSize + 2 * Math.sqrt(quads.size() / 6.0)),
-                MIN_BASE_SITES, MAX_BASE_SITES);
+                MIN_BASE_SITES, baseSiteLimit);
         int faceCount = samples.size();
         appendEdges(cells, extent, samples);
         double rootSpan = Math.max(extent.x, Math.max(extent.y, extent.z)) / pose.parts.getFirst().scale;
@@ -344,7 +350,7 @@ final class SignatureSurfaceLayout {
         float spacing = (float)Math.sqrt(area / baseSites);
         double normalWeight = .16 * spacing * spacing;
         // Give the largest layouts more edge sites for extremities, and compact models more face sites.
-        int edgeInterval = baseSites == MAX_BASE_SITES ? 4 : 6;
+        int edgeInterval = baseSites >= STANDARD_BASE_SITE_LIMIT ? 4 : 6;
         for (int n = 0; n < siteBudget && chosen >= 0; n++) {
             Hit hit = samples.get(chosen);
             Quad q = hit.quad;

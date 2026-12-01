@@ -116,6 +116,7 @@ public final class ModShaders {
     public static ShaderInstance PENUMBRA_DENSITY_SPLAT;
     public static ShaderInstance PENUMBRA_BLUR;
     public static ShaderInstance SHADOW_POKEMON_AURA_BLUR;
+    public static ShaderInstance SHADOW_POKEMON_AURA_BODY_RIM;
     public static ShaderInstance SHADOW_POKEMON_AURA_XD_BLUR;
     public static ShaderInstance PENUMBRA_COMPOSITE;
 

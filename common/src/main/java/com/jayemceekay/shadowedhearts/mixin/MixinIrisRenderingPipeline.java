@@ -5,14 +5,22 @@ import com.jayemceekay.shadowedhearts.client.aura.shadow.ShadowPokemonAuraSystem
 import com.jayemceekay.shadowedhearts.client.ball.BallEmitters;
 import com.jayemceekay.shadowedhearts.client.render.SnagDissolveRenderer;
 import com.jayemceekay.shadowedhearts.client.particle.PenumbraTrailSystem;
+import com.jayemceekay.shadowedhearts.client.particle.SignatureMoteRenderer;
+import com.jayemceekay.shadowedhearts.client.render.DensityFboPipeline;
 import com.jayemceekay.shadowedhearts.client.render.IrisWorldColorScope;
 import com.jayemceekay.shadowedhearts.client.render.HeldBallSnagGlowRenderer;
 import com.jayemceekay.shadowedhearts.client.voidshadow.VoidShadowIrisRenderer;
 import com.jayemceekay.shadowedhearts.client.render.block.UmbraLiquidIrisRenderer;
 import com.jayemceekay.shadowedhearts.client.render.block.UmbrafallCoreSeepIrisRenderer;
 import com.jayemceekay.shadowedhearts.client.moonwound.MoonwoundPortalRenderer;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
+import net.irisshaders.iris.uniforms.CapturedRenderingState;
+import net.minecraft.client.Minecraft;
+import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -98,8 +106,40 @@ public class MixinIrisRenderingPipeline {
             // Iris has ended world rendering here. Retain the composite's main
             // target behavior, but undo logical changes from its blur targets.
             ShadowPokemonAuraSystem.compositeIris();
+            if (SignatureMoteRenderer.hasQueued()) {
+                shadowedhearts$drawSignatureMotes();
+            }
         } finally {
             pipeline.setIsMainBound(wasMainBound);
+        }
+    }
+
+    @Unique
+    private void shadowedhearts$drawSignatureMotes() {
+        // Iris copies opaque scene depth before translucents and keeps it through the final pass.
+        // Borrowing that copy also works for motes queued after aura density capture.
+        var targets = ((IrisRenderingPipelineAccessor) this).getRenderTargets();
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        var output = (RenderTargetAccessor) (Object) main;
+        int width = output.getViewWidth();
+        int height = output.getViewHeight();
+        var projection = CapturedRenderingState.INSTANCE.getGbufferProjection();
+        var modelView = CapturedRenderingState.INSTANCE.getGbufferModelView();
+        int depth = targets.getDepthTextureNoTranslucents().getTextureId();
+        if (depth <= 0 || projection == null || !projection.isFinite() || modelView == null || !modelView.isFinite()
+                || !ShadowPokemonAuraSystem.compatibleMoteDepthSize(targets.getCurrentWidth(), targets.getCurrentHeight(), width, height)) {
+            SignatureMoteRenderer.clear();
+            return;
+        }
+        try (var ignored = DensityFboPipeline.preserveRenderState()) {
+            main.bindWrite(true);
+            ((IrisRenderingPipeline) (Object) this).setIsMainBound(false);
+            RenderSystem.setProjectionMatrix(new Matrix4f(projection), VertexSorting.DISTANCE_TO_ORIGIN);
+            RenderSystem.getModelViewMatrix().set(modelView);
+            // For eye-space z = -distance this determinant gives the sign of projected depth change.
+            boolean reversed = projection.m32() * projection.m23() < projection.m22() * projection.m33();
+            var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+            SignatureMoteRenderer.renderWithSceneDepth(camera, camera.getPartialTickTime(), reversed, depth, width, height);
         }
     }
 }

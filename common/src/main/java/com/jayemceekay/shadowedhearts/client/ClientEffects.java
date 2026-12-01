@@ -37,6 +37,10 @@ public final class ClientEffects {
                 == AuraRenderQuality.PERFORMANCE;
     }
 
+    public static boolean signatureBodyHaze() {
+        return ShadowedHeartsConfigs.getInstance().getClientConfig().signatureBodyHaze();
+    }
+
     public static float ambientDensity() { return ClientEffectPolicy.ambientDensity(level(Family.AMBIENT)); }
     public static boolean darkBallReplacement() { return ClientEffectPolicy.useDarkBallReplacement(level(Family.DARK_BALL)); }
     public static boolean scanWave() { return ClientEffectPolicy.drawScanWave(level(Family.SCAN_PULSE)); }

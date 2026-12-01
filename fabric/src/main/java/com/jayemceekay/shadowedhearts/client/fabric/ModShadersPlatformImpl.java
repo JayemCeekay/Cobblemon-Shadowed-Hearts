@@ -14,6 +14,7 @@ public final class ModShadersPlatformImpl {
             ModShaders.SHADOW_AURA_PIXEL_RESOLVE = null;
             ModShaders.SHADOW_AURA_PIXEL_PRESENT = null;
             ModShaders.SHADOW_POKEMON_AURA_BLUR = null;
+            ModShaders.SHADOW_POKEMON_AURA_BODY_RIM = null;
             com.jayemceekay.shadowedhearts.client.voidshadow.VoidShadowShaders.LIQUID = null;
             ModShaders.UMBRA_LIQUID = null;
             ModShaders.UMBRAFALL_CORE_SEEP = null;
@@ -26,6 +27,12 @@ public final class ModShadersPlatformImpl {
                         DefaultVertexFormat.POSITION_TEX, shader -> ModShaders.SHADOW_POKEMON_AURA_BLUR = shader);
             } catch (java.io.IOException failure) {
                 com.jayemceekay.shadowedhearts.Shadowedhearts.LOGGER.warn("[Aura] Signature halo unavailable; using the standard blur", failure);
+            }
+            try {
+                registrationContext.register(ResourceLocation.parse("shadowedhearts:aura/shadow_pokemon_aura_body_rim"),
+                        DefaultVertexFormat.POSITION_TEX, shader -> ModShaders.SHADOW_POKEMON_AURA_BODY_RIM = shader);
+            } catch (java.io.IOException failure) {
+                com.jayemceekay.shadowedhearts.Shadowedhearts.LOGGER.warn("[Aura] Signature body rim unavailable", failure);
             }
             try {
                 registrationContext.register(

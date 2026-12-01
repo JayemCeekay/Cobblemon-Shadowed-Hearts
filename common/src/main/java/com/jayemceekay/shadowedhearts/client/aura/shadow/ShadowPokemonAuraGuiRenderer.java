@@ -8,6 +8,7 @@ import com.cobblemon.mod.common.client.gui.summary.widgets.ModelWidget;
 import com.cobblemon.mod.common.pokemon.RenderablePokemon;
 import com.cobblemon.mod.common.client.render.models.blockbench.pose.Bone;
 import com.cobblemon.mod.common.client.render.models.blockbench.repository.RenderContext;
+import com.cobblemon.mod.common.client.render.models.blockbench.repository.VaryingModelRepository;
 import com.cobblemon.mod.common.client.render.models.blockbench.PosableState;
 import com.jayemceekay.shadowedhearts.client.ClientEffects;
 import com.jayemceekay.shadowedhearts.client.ModShaders;
@@ -20,6 +21,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import net.minecraft.client.Minecraft;
@@ -76,6 +78,7 @@ public final class ShadowPokemonAuraGuiRenderer {
     private static CaptureTicket pendingCapture;
     private static CaptureTicket activeCapture;
     private static CaptureTicket completedCapture;
+    private static PreviewBody capturedBody;
 
     private ShadowPokemonAuraGuiRenderer() {}
 
@@ -86,6 +89,7 @@ public final class ShadowPokemonAuraGuiRenderer {
                                     String logicalIdentity) {
         cancelTicket(pendingCapture);
         cancelTicket(activeCapture);
+        discardCapturedBody();
         pendingCapture = null;
         activeCapture = null;
         completedCapture = null;
@@ -104,15 +108,19 @@ public final class ShadowPokemonAuraGuiRenderer {
         if (completedCapture != null && completedCapture.owner == owner) {
             completedCapture = null;
         }
+        if (capturedBody != null && capturedBody.ticket.owner == owner) {
+            discardCapturedBody();
+        }
         owner.clear();
     }
 
     /** Called by the PosableModel mixin immediately before its root bone renders. */
-    public static void beginRenderedModelCapture(RenderContext context,
-                                                 PoseStack stack,
-                                                 Bone rootPart) {
+    public static VertexConsumer beginRenderedModelCapture(RenderContext context,
+                                                           PoseStack stack,
+                                                           Bone rootPart,
+                                                           VertexConsumer original) {
         if (pendingCapture == null || activeCapture != null) {
-            return;
+            return original;
         }
         CaptureTicket ticket = pendingCapture;
         ResourceLocation renderedSpecies = context == null
@@ -128,12 +136,26 @@ public final class ShadowPokemonAuraGuiRenderer {
                 || renderedAspects == null
                 || !ticket.pokemon.getAspects().equals(renderedAspects)
                 || ticket.expectedState != renderedState) {
-            return;
+            return original;
         }
         pendingCapture = null;
         if (ticket.owner.beginPoseCapture(ticket.generation, ticket.pokemon, stack, rootPart)) {
             activeCapture = ticket;
         }
+        // Anchors update at 20 Hz. The silhouette follows the pose actually drawn this frame.
+        if (renderedState != null && ticket.owner.style() == ShadowAuraStyle.SIGNATURE
+                && ClientEffects.signatureBodyHaze()) {
+            ResourceLocation texture = context.request(RenderContext.Companion.getTEXTURE());
+            if (texture == null) {
+                texture = VaryingModelRepository.INSTANCE.getTexture(renderedSpecies, renderedState);
+            }
+            SignatureBodyHaze mesh = SignatureBodyHaze.capture(stack, texture);
+            if (mesh != null) {
+                capturedBody = new PreviewBody(ticket, mesh);
+                return mesh.tee(original);
+            }
+        }
+        return original;
     }
 
     /** Called by the ModelPart mixin after the part transform has been applied. */
@@ -226,6 +248,10 @@ public final class ShadowPokemonAuraGuiRenderer {
                                                RenderablePokemon pokemon,
                                                ModelWidget widget,
                                                ShadowPokemonAuraSystem.PreviewInstance previewAura) {
+        if (capturedBody != null && capturedBody.ticket.owner == previewAura) {
+            // Cobblemon can queue the held item after flushing the base model.
+            context.bufferSource().endBatch();
+        }
         Vector3f origin = context.pose().last().pose()
                 .transformPosition(0.0f, 0.0f, 0.0f, new Vector3f());
 
@@ -277,6 +303,16 @@ public final class ShadowPokemonAuraGuiRenderer {
             if (owner != null) owner.clear();
             return;
         }
+        try (SignatureBodyHaze body = takeCapturedBody(owner)) {
+            renderPreview(owner, pokemon, corruption, clipX, clipY, clipWidth, clipHeight,
+                    fallbackCenterX, fallbackCenterY, fallbackZ, fallbackWidth, fallbackHeight, body);
+        }
+    }
+
+    private static void renderPreview(ShadowPokemonAuraSystem.PreviewInstance owner, RenderablePokemon pokemon,
+                                      float corruption, float clipX, float clipY, float clipWidth, float clipHeight,
+                                      float fallbackCenterX, float fallbackCenterY, float fallbackZ,
+                                      float fallbackWidth, float fallbackHeight, SignatureBodyHaze body) {
         boolean useProfileFallback = hasUnconsumedCapture(owner);
         consumeCompletedCapture(owner);
         cancelUnconsumedCapture(owner);
@@ -302,8 +338,9 @@ public final class ShadowPokemonAuraGuiRenderer {
                     fallbackHeight
             );
         }
-        boolean persistentAura = owner.hasPose()
-                && owner.advance(System.nanoTime(), strength);
+        boolean hasLivePuffs = owner.hasPose() && owner.advance(System.nanoTime(), strength);
+        // A valid body can supply density even on a simulation step with no live puffs.
+        boolean persistentAura = hasLivePuffs || body != null;
         // Even with a fallback pose, these materials follow the persistent simulation's births and age.
         if (!persistentAura && (owner.style() == ShadowAuraStyle.COLOSSEUM
                 || owner.style() == ShadowAuraStyle.SIGNATURE)) return;
@@ -334,7 +371,8 @@ public final class ShadowPokemonAuraGuiRenderer {
 
         // nanoTime already supplies the fractional 20 Hz tick. Adding the
         // caller's partial tick here would make GUI material noise run twice.
-        float animationTicks = (float) ((System.nanoTime() / 50_000_000.0) % 1200.0);
+        double elapsedTicks = System.nanoTime() / 50_000_000.0;
+        float animationTicks = (float) (elapsedTicks % 1200.0);
         // A config/aspect change drains each already-spawned style with its own material.
         for (ShadowAuraStyle style : persistentAura ? owner.activeStyles() : java.util.Set.of(owner.style())) {
         ShadowAuraRenderBatch batch = new ShadowAuraRenderBatch(style, owner.modeTint());
@@ -351,6 +389,11 @@ public final class ShadowPokemonAuraGuiRenderer {
             // coordinates, while the density target uses the selected reduced resolution.
             // The bounded composite below provides the correct GUI-space clip.
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            if (body != null && style == ShadowAuraStyle.SIGNATURE && style == owner.style()) {
+                var rimBounds = SignatureBodyRimBounds.forCurrentView();
+                body.draw(strength, animationTicks, true, rimBounds);
+                ShadowPokemonAuraFBO.expandBodyRim(batch, rimBounds);
+            }
             if (persistentAura) {
                 renderPersistentDensitySplats(owner, animationTicks, style);
             } else {
@@ -392,7 +435,8 @@ public final class ShadowPokemonAuraGuiRenderer {
                 viewport[2], viewport[3]);
         Matrix4f guiProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
         try {
-            ShadowPokemonAuraFBO.blur(batch, animationTicks);
+            // The Signature halo rotates at 0.09 rad/tick, a different period from the noise.
+            ShadowPokemonAuraFBO.blur(batch, elapsedTicks);
             ShadowPokemonAuraFBO.composite(
                     batch,
                     minimumU,
@@ -437,6 +481,24 @@ public final class ShadowPokemonAuraGuiRenderer {
             activeCapture.owner.cancelPoseCapture(activeCapture.generation);
             activeCapture = null;
         }
+    }
+
+    private static void discardCapturedBody() {
+        if (capturedBody != null) {
+            capturedBody.mesh.close();
+            capturedBody = null;
+        }
+    }
+
+    private static SignatureBodyHaze takeCapturedBody(ShadowPokemonAuraSystem.PreviewInstance owner) {
+        if (capturedBody == null || capturedBody.ticket.owner != owner) return null;
+        if (capturedBody.ticket.generation != owner.generation()) {
+            discardCapturedBody();
+            return null;
+        }
+        SignatureBodyHaze mesh = capturedBody.mesh;
+        capturedBody = null;
+        return mesh;
     }
 
     private static boolean consumeCompletedCapture(
@@ -535,6 +597,10 @@ public final class ShadowPokemonAuraGuiRenderer {
         Uniform noiseScale = shader.getUniform("AuraNoiseScale");
         if (noiseScale != null) {
             noiseScale.set(1.0f / Math.max(pixelScale, 0.001f));
+        }
+        Uniform noiseDepthScale = shader.getUniform("AuraNoiseDepthScale");
+        if (noiseDepthScale != null) {
+            noiseDepthScale.set(previewNoiseDepthScale(axisX, axisY, axisZ, pixelScale));
         }
         Uniform maskFalloff = shader.getUniform("AuraMaskFalloff");
         if (maskFalloff != null) {
@@ -664,6 +730,13 @@ public final class ShadowPokemonAuraGuiRenderer {
         return Float.isFinite(scale) ? Math.max(0.001f, scale) : 1.0f;
     }
 
+    static float previewNoiseDepthScale(Vector3f axisX, Vector3f axisY, Vector3f axisZ, float pixelScale) {
+        // Cobblemon applies reciprocal profile zoom to depth. Measure the depth row
+        // after rotation so the puff material samples the same units on all axes.
+        float depthScale = (float) Math.sqrt(axisX.z * axisX.z + axisY.z * axisY.z + axisZ.z * axisZ.z);
+        return Float.isFinite(depthScale) && depthScale > 0.001f ? pixelScale / depthScale : 1.0f;
+    }
+
     private static void renderDensitySplats(List<GuiAnchor> anchors,
                                              float strength,
                                              float animationTicks,
@@ -704,6 +777,8 @@ public final class ShadowPokemonAuraGuiRenderer {
         if (cameraPos != null) {
             cameraPos.set(0.0f, 0.0f, 0.0f);
         }
+        Uniform noiseDepthScale = shader.getUniform("AuraNoiseDepthScale");
+        if (noiseDepthScale != null) noiseDepthScale.set(1.0f);
         Uniform noiseScale = shader.getUniform("AuraNoiseScale");
         if (noiseScale != null) {
             noiseScale.set(Mth.clamp(2.0f / longestAxis, 0.008f, 0.08f));
@@ -1160,6 +1235,8 @@ public final class ShadowPokemonAuraGuiRenderer {
                                  int generation,
                                  RenderablePokemon pokemon,
                                  PosableState expectedState) {}
+
+    private record PreviewBody(CaptureTicket ticket, SignatureBodyHaze mesh) {}
 
     private record GuiAnchor(float x,
                              float y,

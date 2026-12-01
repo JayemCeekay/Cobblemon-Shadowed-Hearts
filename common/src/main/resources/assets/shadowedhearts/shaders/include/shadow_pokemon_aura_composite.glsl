@@ -6,24 +6,38 @@ float shadowAuraCompositeHash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
-float shadowAuraCompositeNoise(vec2 p) {
+float shadowAuraCompositeNoise(vec2 p, vec2 period) {
     vec2 i = floor(p);
+    vec2 upper = i + 1.0;
+#ifdef SHADOW_AURA_GUI_NOISE_LOOP
+    i = mod(i, period);
+    upper = mod(upper, period);
+#endif
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
     float a = shadowAuraCompositeHash(i);
-    float b = shadowAuraCompositeHash(i + vec2(1.0, 0.0));
-    float c = shadowAuraCompositeHash(i + vec2(0.0, 1.0));
-    float d = shadowAuraCompositeHash(i + vec2(1.0, 1.0));
+    float b = shadowAuraCompositeHash(vec2(upper.x, i.y));
+    float c = shadowAuraCompositeHash(vec2(i.x, upper.y));
+    float d = shadowAuraCompositeHash(upper);
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-float shadowAuraCompositeFbm(vec2 p) {
+float shadowAuraCompositeFbm(vec2 p, vec2 scroll) {
+#ifdef SHADOW_AURA_GUI_NOISE_LOOP
+    // The GUI clock wraps after traversing one tile in each direction.
+    vec2 period = abs(scroll);
+    const float frequency = 2.0;
+#else
+    vec2 period = vec2(0.0);
+    const float frequency = 2.02;
+#endif
     if (AuraPerformance > 0.5) {
         float v = 0.0;
         float amp = 0.5;
         for (int i = 0; i < 2; i++) {
-            v += amp * shadowAuraCompositeNoise(p);
-            p *= 2.02;
+            v += amp * shadowAuraCompositeNoise(p, period);
+            p *= frequency;
+            period *= frequency;
             amp *= 0.5;
         }
         return v * 1.25;
@@ -31,8 +45,9 @@ float shadowAuraCompositeFbm(vec2 p) {
     float v = 0.0;
     float amp = 0.5;
     for (int i = 0; i < 4; i++) {
-        v += amp * shadowAuraCompositeNoise(p);
-        p *= 2.02;
+        v += amp * shadowAuraCompositeNoise(p, period);
+        p *= frequency;
+        period *= frequency;
         amp *= 0.5;
     }
     return v;
@@ -85,8 +100,9 @@ bool shadowPokemonAuraComposite(
     float detailRim = rimStrength * smoothstep(0.32, 0.68, detailShare);
 
     float densityNorm = smoothstep(0.05, 0.58, min(combinedDensity, 0.66));
-    vec2 noiseUV = textureCoordinate * screenSize / 62.0 + gameTime * vec2(240.0, -165.0);
-    float patchNoise = shadowAuraCompositeFbm(noiseUV);
+    const vec2 patchScroll = vec2(240.0, -165.0);
+    vec2 noiseUV = textureCoordinate * screenSize / 62.0 + gameTime * patchScroll;
+    float patchNoise = shadowAuraCompositeFbm(noiseUV, patchScroll);
     float patchMask = smoothstep(0.28, 0.78, patchNoise);
 
     vec3 blackViolet = shadowPokemonAuraModeColor(vec3(0.015, 0.003, 0.028));
@@ -110,7 +126,8 @@ bool shadowPokemonAuraComposite(
 
     color += colosseumPurple * detailRim * 0.26;
 
-    float voidNoise = shadowAuraCompositeFbm(textureCoordinate * screenSize / 90.0 + gameTime * vec2(90.0, -70.0));
+    const vec2 voidScroll = vec2(90.0, -70.0);
+    float voidNoise = shadowAuraCompositeFbm(textureCoordinate * screenSize / 90.0 + gameTime * voidScroll, voidScroll);
     float voidMask = smoothstep(0.36, 0.86, densityNorm * voidNoise) * (1.0 - hot * 0.55);
     color = mix(color, blackViolet, voidMask * 0.30);
 

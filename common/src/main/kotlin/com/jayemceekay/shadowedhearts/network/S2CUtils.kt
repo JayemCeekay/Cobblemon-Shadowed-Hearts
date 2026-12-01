@@ -84,14 +84,16 @@ object S2CUtils {
     }
 
     @JvmStatic
-    fun broadcastAuraFadeOutToTracking(entity: Entity, outTicks: Int) {
+    @JvmOverloads
+    fun broadcastAuraFadeOutToTracking(entity: Entity, outTicks: Int, fadeOnModel: Boolean = false) {
         if (entity is PokemonEntity) {
             val pkt = AuraLifecyclePacket(
                 entity.id, AuraLifecyclePacket.Action.FADE_OUT, outTicks.coerceAtLeast(1),
                 entity.x, entity.y, entity.z,
                 entity.knownMovement.x.toFloat(), entity.knownMovement.y.toFloat(), entity.knownMovement.z.toFloat(),
                 entity.bbWidth, entity.bbHeight, entity.boundingBox.size.toFloat(),
-                ShadowHeartGauge.getHeartGauge(entity.pokemon)
+                ShadowHeartGauge.getHeartGauge(entity.pokemon),
+                sustainOverride = if (fadeOnModel) 0 else -1
             )
             broadcastToTracking(entity, pkt)
         }

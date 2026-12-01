@@ -13,6 +13,7 @@ import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import com.jayemceekay.shadowedhearts.common.shadow.ShadowAspectUtil;
 import com.jayemceekay.shadowedhearts.common.shadow.ShadowPokemonData;
+import com.jayemceekay.shadowedhearts.registry.ModItems;
 import dev.architectury.event.events.common.TickEvent;
 import kotlin.Unit;
 import net.minecraft.server.MinecraftServer;
@@ -101,13 +102,17 @@ public final class AuraServerSync {
     /** Preserve explicit wild/send-out/raid reveals instead of also scheduling the fallback. */
     public static void onAuraStartRequested(Entity entity) {
         if (entity instanceof PokemonEntity pokemon && entity.level() instanceof ServerLevel) {
-            REVEAL_REQUESTED.add(pokemon);
-            PendingShadowChange pending = PENDING_CONVERSIONS.get(entity.getId());
-            if (pending != null && pending.entity.get() == entity) pending.revealRequested = true;
+            markRevealHandled(pokemon);
             if (ShadowAspectUtil.shouldHaveShadowAura(pokemon.getPokemon())) {
                 TRACKING.put(entity.getId(), new WeakReference<>(pokemon));
             }
         }
+    }
+
+    private static void markRevealHandled(PokemonEntity entity) {
+        REVEAL_REQUESTED.add(entity);
+        PendingShadowChange pending = PENDING_CONVERSIONS.get(entity.getId());
+        if (pending != null && pending.entity.get() == entity) pending.revealRequested = true;
     }
 
     /** New viewers receive continuous cosmetic state, never another transient spawn/send-out reveal. */
@@ -121,8 +126,9 @@ public final class AuraServerSync {
     @Nullable
     public static AuraLifecyclePacket persistentAuraForTracking(Entity entity) {
         if (!(entity instanceof PokemonEntity pokemon) || !(entity.level() instanceof ServerLevel)
-                || !entity.isAlive() || !ShadowAspectUtil.isHoldingShadowShard(pokemon.getPokemon())) return null;
-        return S2CUtils.auraStartPacket(pokemon, 1.0f, Integer.MAX_VALUE / 2);
+                || !entity.isAlive() || DEFERRED_SEND_OUTS.contains(pokemon)
+                || !ShadowAspectUtil.isHoldingShadowShard(pokemon.getPokemon())) return null;
+        return S2CUtils.auraStartPacket(pokemon, 1.0f, AuraLifecyclePacket.PERSISTENT_SUSTAIN_TICKS);
     }
 
     private static final class LastSentState {
@@ -189,7 +195,7 @@ public final class AuraServerSync {
             }
             TRACKING.put(pe.getId(), new WeakReference<>(pe));
             // Notify clients tracking this entity to start rendering the aura
-            int sustain = ShadowAspectUtil.isHoldingShadowShard(p) ? Integer.MAX_VALUE / 2 : SEND_OUT_SUSTAIN_TICKS;
+            int sustain = ShadowAspectUtil.isHoldingShadowShard(p) ? AuraLifecyclePacket.PERSISTENT_SUSTAIN_TICKS : SEND_OUT_SUSTAIN_TICKS;
             S2CUtils.broadcastAuraStartToTracking(pe, 1.0f, sustain);
             S2CUtils.broadcastLuminousMoteToTracking(pe);
             return Unit.INSTANCE;
@@ -198,19 +204,20 @@ public final class AuraServerSync {
         CobblemonEvents.COSMETIC_ITEM_POST.subscribe(Priority.NORMAL, (HeldItemEvent.Post e) -> {
             Pokemon p = e.getPokemon();
             PokemonEntity pe = p.getEntity();
-            if (pe == null || pe.level().isClientSide()) return Unit.INSTANCE;
+            if (pe == null || pe.level().isClientSide() || DEFERRED_SEND_OUTS.contains(pe)) return Unit.INSTANCE;
 
-            if (ShadowAspectUtil.shouldHaveShadowAura(p)) {
-                TRACKING.put(pe.getId(), new WeakReference<>(pe));
-                int sustain = ShadowAspectUtil.isHoldingShadowShard(p) ? Integer.MAX_VALUE / 2 : -1;
-                S2CUtils.broadcastAuraStartToTracking(pe, 1.0f, sustain);
+            boolean hasShard = ShadowAspectUtil.isHoldingShadowShard(p);
+            if (hasShard == e.getReturned().is(ModItems.SHADOW_SHARD.get())) return Unit.INSTANCE;
+            if (hasShard) {
+                S2CUtils.broadcastAuraStartToTracking(pe, 1.0f, AuraLifecyclePacket.PERSISTENT_SUSTAIN_TICKS);
                 S2CUtils.broadcastLuminousMoteToTracking(pe);
             } else {
-                if (TRACKING.containsKey(pe.getId())) {
-                    TRACKING.remove(pe.getId());
-                    LAST_SENT.remove(pe.getId());
-                    S2CUtils.broadcastAuraFadeOutToTracking(pe, 10);
-                }
+                // A pending spawn reveal must not restore the continuous aura after the slot changes.
+                markRevealHandled(pe);
+                AuraBroadcastQueue.cancelShardReveal(pe);
+                TRACKING.remove(pe.getId());
+                LAST_SENT.remove(pe.getId());
+                S2CUtils.broadcastAuraFadeOutToTracking(pe, 10, true);
             }
             return Unit.INSTANCE;
         });
@@ -253,7 +260,7 @@ public final class AuraServerSync {
             if (!ShadowAspectUtil.shouldHaveShadowAura(entity.getPokemon())) continue;
             TRACKING.put(entity.getId(), new WeakReference<>(entity));
             if (!REVEAL_REQUESTED.contains(entity)) {
-                int sustain = ShadowAspectUtil.isHoldingShadowShard(entity.getPokemon()) ? Integer.MAX_VALUE / 2 : 600;
+                int sustain = ShadowAspectUtil.isHoldingShadowShard(entity.getPokemon()) ? AuraLifecyclePacket.PERSISTENT_SUSTAIN_TICKS : 600;
                 AuraBroadcastQueue.queueBroadcast(entity, 2.5f, sustain);
             }
         }
@@ -270,7 +277,7 @@ public final class AuraServerSync {
             TRACKING.put(entity.getId(), new WeakReference<>(entity));
             if (!pending.wasShadow && ShadowAspectUtil.hasShadowAspect(pokemon)
                     && !pending.revealRequested && !DEFERRED_SEND_OUTS.contains(entity)) {
-                int sustain = ShadowAspectUtil.isHoldingShadowShard(pokemon) ? Integer.MAX_VALUE / 2 : 600;
+                int sustain = ShadowAspectUtil.isHoldingShadowShard(pokemon) ? AuraLifecyclePacket.PERSISTENT_SUSTAIN_TICKS : 600;
                 AuraBroadcastQueue.queueBroadcast(entity, 2.5f, sustain);
             }
         }

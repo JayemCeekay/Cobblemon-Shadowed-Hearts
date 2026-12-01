@@ -574,6 +574,24 @@ public final class DensityFboPipeline {
                                         Consumer<ShaderInstance> uniformSetup,
                                         float minimumU, float minimumV,
                                         float maximumU, float maximumV) {
+        return processDensity(shader, uniformSetup, minimumU, minimumV, maximumU, maximumV, null);
+    }
+
+    /** Integer density texels, with an exclusive upper-right corner. */
+    public record PixelBounds(int minX, int minY, int maxX, int maxY) {}
+
+    /** The filter must write every pixel in bounds. Only that rectangle is copied back, preserving scene depth. */
+    public void filterDensityInPlace(ShaderInstance shader, Consumer<ShaderInstance> uniformSetup, PixelBounds bounds) {
+        if (lastWidth <= 0 || lastHeight <= 0 || bounds.minX < 0 || bounds.minY < 0
+                || bounds.maxX > lastWidth || bounds.maxY > lastHeight
+                || bounds.maxX <= bounds.minX || bounds.maxY <= bounds.minY) return;
+        processDensity(shader, uniformSetup, (float) bounds.minX / lastWidth, (float) bounds.minY / lastHeight,
+                (float) bounds.maxX / lastWidth, (float) bounds.maxY / lastHeight, bounds);
+    }
+
+    private boolean processDensity(ShaderInstance shader, Consumer<ShaderInstance> uniformSetup,
+                                   float minimumU, float minimumV, float maximumU, float maximumV,
+                                   PixelBounds copyBack) {
         if (densityTarget == null || blurTempTarget == null || shader == null) {
             return false;
         }
@@ -585,7 +603,7 @@ public final class DensityFboPipeline {
         boolean drawSubmitted = false;
 
         try {
-            clearTargetUnscissored(blurTempTarget);
+            if (copyBack == null) clearTargetUnscissored(blurTempTarget);
             blurTempTarget.bindWrite(false);
             RenderSystem.viewport(0, 0, lastWidth, lastHeight);
 
@@ -620,6 +638,15 @@ public final class DensityFboPipeline {
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
 
             drawScreenQuad(minimumU, minimumV, maximumU, maximumV);
+            if (copyBack != null) {
+                int scratch = ((RenderTargetAccessor) (Object) blurTempTarget).getFrameBufferId();
+                int density = ((RenderTargetAccessor) (Object) densityTarget).getFrameBufferId();
+                GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, scratch);
+                GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, density);
+                GL30.glBlitFramebuffer(copyBack.minX, copyBack.minY, copyBack.maxX, copyBack.maxY,
+                        copyBack.minX, copyBack.minY, copyBack.maxX, copyBack.maxY,
+                        GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+            }
             drawSubmitted = true;
         } finally {
             try {

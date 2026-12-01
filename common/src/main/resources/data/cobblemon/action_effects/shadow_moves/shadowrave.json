@@ -1,3 +1,81 @@
 {
-  "timeline": []
+  "timeline": [
+    {
+      "type": "add_holds",
+      "holds": ["effects"]
+    },
+    {
+      "type": "animation",
+      "animation": ["shadowrave", "special"]
+    },
+	{
+      "type": "sequence",
+      "keyframes": [
+	    {
+          "type": "entity_particles",
+          "effect": "cobblemon:shadowrave_actorcharge",
+          "locators": ["target"]
+        },
+		{
+          "type": "entity_particles",
+          "effect": "cobblemon:shadowrave_actorcharge2",
+          "locators": ["target"]
+        },
+		{
+          "type": "entity_particles",
+          "effect": "cobblemon:shadowrave_actorring",
+          "locators": ["target"]
+        },
+		{
+			"type": "entity_molang",
+			"entityCondition": "q.entity.is_user == true",
+			"expressions": [
+				"q.sound('move.shadowball.actor');"
+			]
+		},
+		{
+		  "type": "pause",
+		  "pause": 1.0
+		},
+		{
+          "type": "entity_particles",
+          "effect": "cobblemon:shadowrave_actor",
+          "locators": ["root"]
+        },
+		{
+		  "type": "pause",
+		  "pause": 1.0
+		}
+      ]
+    },
+    {
+      "type": "entity_sound",
+      "entityCondition": "q.entity.is_user == false && q.missed(q.entity.uuid) == false",
+      "sound": "cobblemon:impact.ghost"
+    },
+	{
+      "type": "entity_particles",
+      "entityCondition": "q.entity.is_user == false && q.missed(q.entity.uuid) == false",
+      "effect": "cobblemon:shadowrave_targetpillar",
+      "locators": ["root"]
+    },
+	{
+      "type": "pause",
+      "pause": 0.1
+    },
+    {
+      "type": "entity_particles",
+      "entityCondition": "q.entity.is_user == false && q.missed(q.entity.uuid) == false",
+      "effect": "cobblemon:shadowball_targetimpact",
+      "locator": "target"
+    },
+    {
+      "type": "remove_holds",
+      "holds": ["effects"]
+    },
+    {
+      "type": "pause",
+      "pause": 1.8
+    }
+  ]
 }

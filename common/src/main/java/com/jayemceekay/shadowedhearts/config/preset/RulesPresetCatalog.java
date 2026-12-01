@@ -62,6 +62,7 @@ public final class RulesPresetCatalog {
         values.put("shadowBattleRules.shadowRushVariant", !xd && !go
                 ? ShadowBattleRulesConfig.ShadowRushVariant.COLOSSEUM : ShadowBattleRulesConfig.ShadowRushVariant.MODERN);
         values.put("shadowBattleRules.unlimitedShadowPP", !go);
+        values.put("shadowBattleRules.opponentLevelOffset", xd ? ShadowBattleRulesConfig.MAX_OPPONENT_LEVEL_OFFSET : -1);
         values.put("shadowBattleRules.hyperShadowRushCrit", !xd && !go);
         values.put("shadowBattleRules.hyperBehavior", !xd && !go
                 ? ShadowBattleRulesConfig.HyperBehavior.COLOSSEUM : ShadowBattleRulesConfig.HyperBehavior.MODERN);

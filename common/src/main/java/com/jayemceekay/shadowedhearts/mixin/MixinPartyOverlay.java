@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
@@ -37,6 +38,20 @@ public class MixinPartyOverlay {
             return CobblemonClient.INSTANCE.getStorage().getSelectedSlot() == index ? SHADOW_FRAME_ACTIVE : SHADOW_FRAME;
         }
         return resourceLocation;
+    }
+
+    // This first read gates the EXP text. Later reads position move and evolution notices around it.
+    @ModifyVariable(method = "render", name = "expTextTransparency", at = @At(value = "LOAD", ordinal = 0))
+    private float shadowedhearts$experiencePopupOpacity(float opacity, @Local(name = "pokemon") Pokemon pokemon) {
+        return ShadowAspectUtil.hasShadowAspect(pokemon) ? 0F : opacity;
+    }
+
+    // Level-up and standalone notices both reach these two calls. At zero ticks Cobblemon hides the icon.
+    @ModifyArg(method = "render", at = @At(value = "INVOKE",
+            target = "Lcom/cobblemon/mod/common/client/gui/PartyOverlay;render$lambda$2$popupData(F)Lkotlin/Pair;"),
+            index = 0, require = 2, allow = 2)
+    private float shadowedhearts$moveAndEvolutionPopupTicks(float ticks, @Local(name = "pokemon") Pokemon pokemon) {
+        return ticks > 0F && ShadowAspectUtil.hasShadowAspect(pokemon) ? 0F : ticks;
     }
 
     // The first blit after the EXP calculation draws the bar, including during a level-up animation.

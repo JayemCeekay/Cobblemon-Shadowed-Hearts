@@ -7,6 +7,8 @@ import com.cobblemon.mod.common.entity.pokeball.EmptyPokeBallEntity;
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import com.jayemceekay.shadowedhearts.client.ball.DarkBallCaptureVfx;
 import com.jayemceekay.shadowedhearts.client.ball.SnagCaptureVfx;
+import com.jayemceekay.shadowedhearts.client.gui.ShadowOpponentLevel;
+import com.jayemceekay.shadowedhearts.common.shadow.ShadowAspectUtil;
 import com.jayemceekay.shadowedhearts.client.render.DissolveBufferSource;
 import com.jayemceekay.shadowedhearts.client.render.SnagDissolveRenderer;
 import com.jayemceekay.shadowedhearts.client.aura.shadow.ShadowPokemonAuraSystem;
@@ -20,6 +22,8 @@ import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -42,6 +46,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(value = PokemonRenderer.class, remap = false)
 public abstract class MixinPokemonRenderer {
+
+    @ModifyArg(method = "renderNameTag(Lcom/cobblemon/mod/common/entity/pokemon/PokemonEntity;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V",
+            slice = @Slice(from = @At(value = "CONSTANT", args = "stringValue=label.lv"),
+                    to = @At(value = "CONSTANT", args = "stringValue=challenge_label")),
+            at = @At(value = "INVOKE", target = "Lcom/cobblemon/mod/common/util/LocalizationUtilsKt;lang(Ljava/lang/String;[Ljava/lang/Object;)Lnet/minecraft/network/chat/MutableComponent;"),
+            index = 1, allow = 1)
+    private Object[] shadowedhearts$formatOpponentNameplateLevel(Object[] arguments, @Local(argsOnly = true) PokemonEntity entity) {
+        var pokemon = entity.getPokemon();
+        if (arguments.length == 1 && arguments[0] instanceof Integer level
+                && level == pokemon.getLevel() && ShadowAspectUtil.hasShadowAspect(pokemon)) {
+            String label = ShadowOpponentLevel.labelForPokemon(pokemon.getUuid(), level);
+            if (label != null) arguments[0] = label;
+        }
+        return arguments;
+    }
 
     /**
      * Injects at the head of {@code render}. If the Pokémon is being captured

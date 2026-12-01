@@ -12,10 +12,12 @@ data class ShadowBattleSettingsS2CPacket(val settings: ShadowBattleSettings) : N
         buffer.writeBoolean(settings.colosseumRush())
         buffer.writeBoolean(settings.unlimitedShadowPP())
         buffer.writeBoolean(settings.hyperShadowRushCrit())
+        if (settings.opponentLevelOffset() >= 0) buffer.writeByte(settings.opponentLevelOffset())
     }
     companion object {
         val ID = ResourceLocation.fromNamespaceAndPath(Shadowedhearts.MOD_ID, "shadow_battle_settings")
         @JvmStatic fun decode(buffer: RegistryFriendlyByteBuf) = ShadowBattleSettingsS2CPacket(
-            ShadowBattleSettings(buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean()))
+            ShadowBattleSettings(buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
+                if (buffer.isReadable) buffer.readByte().toInt() else -1))
     }
 }

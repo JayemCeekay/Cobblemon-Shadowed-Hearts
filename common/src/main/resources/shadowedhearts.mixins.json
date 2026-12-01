@@ -6,6 +6,8 @@
   "minVersion": "0.8",
   "client": [
     "cobblemonbattleextras.BattleInfoPanelRendererMixin",
+    "cobblemonbattleextras.MixinBattleExtrasOpponentTileLevel",
+    "cobblemonbattleextras.MixinBattleExtrasEntityLevel",
     "cobblemonbattleextras.PartyInfoSideRendererMixin",
     "cobblemonbattleextras.MoveTileTooltipMixin",
     "cobblemonbattleextras.MoveTooltipRendererMixin",
@@ -28,6 +30,8 @@
     "client.MixinPosableModelAuraMask",
     "client.MixinModelPartShadowAuraCapture",
     "client.MixinEntityRenderDispatcher",
+    "client.MixinBattleOverlayOpponentLevel",
+    "client.MixinBattleTargetOpponentLevel",
     "client.MixinPokemonRenderer",
     "client.MixinVoidShadowPokemonRenderer",
     "MixinBattleGeneralActionSelection",

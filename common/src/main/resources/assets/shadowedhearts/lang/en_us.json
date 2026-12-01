@@ -2130,6 +2130,8 @@
   "shadowedhearts.configuration.shadowBattleRules": "Shadow Battle Rules",
   "shadowedhearts.configuration.shadowBattleRules.shadowRushVariant": "Shadow Rush Rules",
   "shadowedhearts.configuration.shadowBattleRules.unlimitedShadowPP": "Unlimited Shadow Move PP",
+  "shadowedhearts.configuration.shadowBattleRules.opponentLevelOffset": "Opponent Shadow Level Offset",
+  "shadowedhearts.configuration.shadowBattleRules.opponentLevelOffset.tooltip": "NPC opponents’ Shadow Pokémon show a + after their level. Use -1 to disable, 0 for the + alone, or 1–4 to lower the displayed level by up to that amount.",
   "shadowedhearts.configuration.shadowBattleRules.hyperShadowRushCrit": "Hyper Mode Shadow Rush Crits",
   "shadowedhearts.configuration.moveLifecycle": "Shadow and Purification Moves",
   "shadowedhearts.configuration.moveLifecycle.retainShadowMovesUntilPurification": "Keep All Shadow Moves",

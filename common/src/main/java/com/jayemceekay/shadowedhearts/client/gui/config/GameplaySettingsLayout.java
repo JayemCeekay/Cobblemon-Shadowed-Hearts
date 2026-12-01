@@ -22,6 +22,7 @@ final class GameplaySettingsLayout {
             case "goDamageModifier", "shadowGimmickRestrictions" -> "gameplay_battles";
             case "hyperMode", "reverseMode", "callButton" -> "gameplay_modes";
             case "shadowBattleRules" -> switch (setting) {
+                case "opponentLevelOffset" -> "gameplay_battles";
                 case "shadowRushVariant", "unlimitedShadowPP" -> "gameplay_moves";
                 default -> "gameplay_modes";
             };

@@ -13,7 +13,9 @@ public final class ShadowBattleRulesConfig {
     public enum ReverseEntry { NATURE, XD_SPECIES }
 
     public static final ShadowBattleRulesConfig INSTANCE = new ShadowBattleRulesConfig();
+    public static final int MAX_OPPONENT_LEVEL_OFFSET = 4;
     private ModConfigSpec.EnumValue<ShadowRushVariant> shadowRushVariant;
+    private ModConfigSpec.IntValue opponentLevelOffset;
     private ModConfigSpec.BooleanValue unlimitedShadowPP, hyperShadowRushCrit;
     private ModConfigSpec.EnumValue<HyperBehavior> hyperBehavior;
     private ModConfigSpec.BooleanValue shadowMovesCanDisobey, allowSimultaneousHyperAndReverse;
@@ -27,6 +29,9 @@ public final class ShadowBattleRulesConfig {
 
     void build(ModConfigSpec.Builder builder) {
         builder.translation("shadowedhearts.configuration.shadowBattleRules").push("shadowBattleRules");
+        opponentLevelOffset = builder.comment("Display an opposing NPC's Shadow Pokemon with a + after its level. Set -1 to disable, 0 to keep its exact level with the +, or 1 to 4 for the maximum number of levels hidden. Battle stats use the actual level.")
+                .translation(key("opponentLevelOffset"))
+                .defineInRange("opponentLevelOffset", MAX_OPPONENT_LEVEL_OFFSET, -1, MAX_OPPONENT_LEVEL_OFFSET);
         shadowRushVariant = builder.comment("MODERN keeps Shadow Rush at 55 power without recoil. COLOSSEUM uses 90 power and recoil of 1/16 base maximum HP after a damaging hit, rounded down (minimum 1), unaffected by Rock Head. Other battle-generation rules remain unchanged.")
                 .translation("shadowedhearts.configuration.shadowBattleRules.shadowRushVariant")
                 .defineEnum("shadowRushVariant", ShadowRushVariant.MODERN);
@@ -59,6 +64,7 @@ public final class ShadowBattleRulesConfig {
 
     void bind(ModConfigSpec spec) { ownerSpec = spec; }
     private boolean loaded() { return ownerSpec != null && ownerSpec.isLoaded(); }
+    public int opponentLevelOffset() { return loaded() ? opponentLevelOffset.get() : MAX_OPPONENT_LEVEL_OFFSET; }
     public ShadowRushVariant shadowRushVariant() { return loaded() ? shadowRushVariant.get() : ShadowRushVariant.MODERN; }
     public boolean unlimitedShadowPP() { return loaded() && unlimitedShadowPP.get(); }
     public boolean hyperShadowRushCrit() { return loaded() && hyperShadowRushCrit.get(); }

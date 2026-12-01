@@ -9,7 +9,7 @@ import dev.architectury.event.events.common.TickEvent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-/** Join and live-edit synchronization of the three effective battle presentation flags. */
+/** Synchronizes battle presentation settings on join and after live config edits. */
 public final class ShadowBattleSettingsSync {
     private static final ServerConfigSyncState<MinecraftServer, ShadowBattleSettings> STATE = new ServerConfigSyncState<>();
 

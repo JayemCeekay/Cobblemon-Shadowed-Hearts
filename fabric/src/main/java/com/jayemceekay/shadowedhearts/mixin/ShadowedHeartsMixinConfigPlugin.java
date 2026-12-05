@@ -28,9 +28,9 @@ public class ShadowedHeartsMixinConfigPlugin implements IMixinConfigPlugin {
                     .orElse(false);
         }
         if (mixinClassName.startsWith("com.jayemceekay.shadowedhearts.mixin.sos.")) {
-            return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(CraterSosCompatibility.MOD_ID)
-                    .map(mod -> mixinClassName.endsWith(".MixinCraterSosEligibility")
-                            || CraterSosCompatibility.supports(mod.getMetadata().getVersion().getFriendlyString())).orElse(false);
+            String sos = modVersion(CraterSosCompatibility.MOD_ID);
+            if (mixinClassName.endsWith(".MixinCraterSosEligibility")) return sos != null;
+            return CraterSosCompatibility.supports(modVersion(CraterSosCompatibility.ASYMMETRIC_MOD_ID), sos);
         }
         if (mixinClassName.startsWith("com.jayemceekay.shadowedhearts.mixin.horde.")) {
             return Platform.isModLoaded("hordeencounters") && Platform.isModLoaded("asymmetricbattles");
@@ -71,6 +71,11 @@ public class ShadowedHeartsMixinConfigPlugin implements IMixinConfigPlugin {
                     Platform.isModLoaded("mega_showdown");
             default -> true;
         };
+    }
+
+    private static String modVersion(String modId) {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(modId)
+                .map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(null);
     }
 
     @Override public void onLoad(String mixinPackage) {}

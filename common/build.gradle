@@ -139,11 +139,16 @@ dependencies {
 }
 
 // Explicit release verification: Node is required only for this task, never to build the mod.
+def showdownHarness = tasks.register('compileShowdownHarness', JavaCompile) {
+    source 'src/test/java/com/jayemceekay/shadowedhearts/showdown/ShowdownReleaseCheck.java'
+    classpath = sourceSets.test.compileClasspath
+    destinationDirectory = layout.buildDirectory.dir('classes/java/showdownHarness')
+}
+
 tasks.register('showdownTest', JavaExec) {
     group = 'verification'
     description = 'Run simulator regressions against stock, Mega Showdown and Asymmetric Battles runtimes.'
-    dependsOn tasks.named('testClasses')
-    classpath = sourceSets.test.runtimeClasspath
+    classpath = files(showdownHarness.flatMap { it.destinationDirectory }) + sourceSets.main.output + configurations.testRuntimeClasspath
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
     mainClass = 'com.jayemceekay.shadowedhearts.showdown.ShowdownReleaseCheck'
     workingDir rootProject.projectDir

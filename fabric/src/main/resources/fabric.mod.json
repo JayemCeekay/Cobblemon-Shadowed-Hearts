@@ -53,14 +53,16 @@
     "cobblemon-battle-extras": "1.13.47",
     "mega_showdown": "*",
     "cobblemonraiddens": "*",
-    "sosencounters": "*",
-    "asymmetricbattles": "*",
+    "sosencounters": ["1.3.0", ">=1.3.2"],
+    "asymmetricbattles": ["1.5.1", ">=1.5.3"],
     "lost_lore": "*",
     "ftbchunks": "*",
     "tim_core": "*",
     "iris": "*"
   },
   "breaks": {
+    "sosencounters": ["<1.3.0", ">1.3.0 <1.3.2"],
+    "asymmetricbattles": ["<1.5.1", ">1.5.1 <1.5.3"],
     "jei": "<19.21.0.247",
     "roughlyenoughitems": "<16.0.799",
     "emi": "<1.1.24+1.21.1"

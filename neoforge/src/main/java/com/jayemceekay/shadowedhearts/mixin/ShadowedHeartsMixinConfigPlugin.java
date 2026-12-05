@@ -28,8 +28,9 @@ public class ShadowedHeartsMixinConfigPlugin implements IMixinConfigPlugin {
                     && BattleExtrasCompatibility.VERSION.equals(mod.getVersion().toString()));
         }
         if (mixinClassName.startsWith("com.jayemceekay.shadowedhearts.mixin.sos.")) {
-            return FMLLoader.getLoadingModList().getMods().stream().anyMatch(mod -> mod.getModId().equals(CraterSosCompatibility.MOD_ID)
-                    && (mixinClassName.endsWith(".MixinCraterSosEligibility") || CraterSosCompatibility.supports(mod.getVersion().toString())));
+            String sos = modVersion(CraterSosCompatibility.MOD_ID);
+            if (mixinClassName.endsWith(".MixinCraterSosEligibility")) return sos != null;
+            return CraterSosCompatibility.supports(modVersion(CraterSosCompatibility.ASYMMETRIC_MOD_ID), sos);
         }
         if (mixinClassName.startsWith("com.jayemceekay.shadowedhearts.mixin.horde.")) {
             return FMLLoader.getLoadingModList().getModFileById("hordeencounters") != null
@@ -72,6 +73,12 @@ public class ShadowedHeartsMixinConfigPlugin implements IMixinConfigPlugin {
                     FMLLoader.getLoadingModList().getModFileById("mega_showdown") != null;
             default -> true;
         };
+    }
+
+    private static String modVersion(String modId) {
+        return FMLLoader.getLoadingModList().getMods().stream()
+                .filter(mod -> modId.equals(mod.getModId()))
+                .map(mod -> mod.getVersion().toString()).findFirst().orElse(null);
     }
 
     @Override

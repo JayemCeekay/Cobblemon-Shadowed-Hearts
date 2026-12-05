@@ -37,8 +37,8 @@ public abstract class MixinCraterSosSpawn {
     @Inject(method = "postActionEffect", at = @At("RETURN"))
     private void shadowedhearts$resumeAfterCall(PokemonBattle battle, CallbackInfo ci) {
         if (pokemon == null || !CraterRescueActors.isHowl(pokemon.getEffectedPokemon())) return;
-        // 1.3.0 can leave the turn paused after a veto or obstructed landing. The command checks
-        // the caller, paused state and turn, including when 1.3.2 already sent its own continueturn.
+        // Resume an authored turn that remains paused after a veto or obstructed landing.
+        // The simulator checks the caller and turn in case SOS already sent its own continueturn.
         int turn = battle.getTurn();
         battle.dispatch(() -> {
             if (!battle.getEnded()) battle.writeShowdownAction(">shcraterhowl resume " + pokemon.getUuid() + " " + turn);
@@ -46,7 +46,7 @@ public abstract class MixinCraterSosSpawn {
         });
     }
 
-    // SOS 1.3.2 moved the spawn dispatch from postActionEffect into runActionEffect.
+    // SOS 1.3.0 dispatches spawns in postActionEffect, while 1.3.2 and 1.3.3 use runActionEffect.
     @WrapOperation(method = {"lambda$postActionEffect$7", "lambda$runActionEffect$8"}, at = @At(value = "INVOKE",
             target = "Lcom/necro/sos/encounters/common/api/SOSManager;rollSpawn"), require = 1, allow = 1)
     private Pokemon shadowedhearts$chooseResponder(@Coerce Object manager, ServerPlayer player, PokemonEntity caller,

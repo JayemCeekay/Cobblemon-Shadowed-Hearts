@@ -30,6 +30,7 @@ import com.jayemceekay.shadowedhearts.data.ShadowAspectPresets;
 import com.jayemceekay.shadowedhearts.data.ShadowPools;
 import com.jayemceekay.shadowedhearts.data.ShadowLearnsets;
 import com.jayemceekay.shadowedhearts.data.SpeciesTagManager;
+import com.jayemceekay.shadowedhearts.integration.CraterSosCompatibility;
 import com.jayemceekay.shadowedhearts.integration.accessories.SnagAccessoryBridgeHolder;
 import com.jayemceekay.shadowedhearts.integration.ftbchunks.FTBChunksClaimBridgeHolder;
 import com.jayemceekay.shadowedhearts.integration.mega_showdown.MegaShowdownBridgeHolder;
@@ -99,6 +100,7 @@ public final class Shadowedhearts {
     }
 
     public static void init() {
+        CraterSosCompatibility.validateInstalledPair();
         LOGGER.info("[ShadowedHearts] Initializing mod...");
         initializeIntegrations();
         initializeContent();

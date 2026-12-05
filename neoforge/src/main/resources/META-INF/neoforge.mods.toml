@@ -103,7 +103,7 @@ reason = "Enables supported Raid Dens bosses during Moonwound events."
 [[dependencies.shadowedhearts]]
 modId = "asymmetricbattles"
 type = "optional"
-versionRange = "*"
+versionRange = "[1.5.1+1.21.1],[1.5.3,)"
 ordering = "AFTER"
 side = "BOTH"
 reason = "Supports Shadow battles in asymmetric Cobblemon battle formats."
@@ -111,8 +111,9 @@ reason = "Supports Shadow battles in asymmetric Cobblemon battle formats."
 [[dependencies.shadowedhearts]]
 modId = "sosencounters"
 type = "optional"
-versionRange = "*"
-ordering = "AFTER"
+versionRange = "[1.3.0+1.21.1],[1.3.2,)"
+# Validate the pair before SOS links against the installed Asymmetric Battles API.
+ordering = "BEFORE"
 side = "BOTH"
 reason = "Lets the responding Pokémon join an Answering the Howl battle on supported SOS Encounters versions."
 

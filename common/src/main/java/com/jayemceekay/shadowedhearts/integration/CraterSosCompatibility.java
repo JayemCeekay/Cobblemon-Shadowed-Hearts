@@ -15,16 +15,20 @@ public final class CraterSosCompatibility {
     private static final Version ASYMMETRIC_153 = Version.parse("1.5.3");
     private static final Version SOS_133 = Version.parse("1.3.3");
     private static final String SUPPORTED_PAIRS = "Use Asymmetric Battles 1.5.1 with SOS Encounters 1.3.0 or 1.3.2, "
-            + "or Asymmetric Battles 1.5.3 with SOS Encounters 1.3.3.";
+            + "or Asymmetric Battles 1.5.3 or 1.5.4 with SOS Encounters 1.3.3 or 1.3.4.";
     private static volatile boolean simulatorReady;
 
     private CraterSosCompatibility() {}
+
+    public static boolean hasDimensionBlacklist(@Nullable String sosVersion) {
+        return "1.3.4".equals(release(sosVersion));
+    }
 
     public static boolean supports(@Nullable String asymmetricVersion, @Nullable String sosVersion) {
         String sos = release(sosVersion);
         return switch (release(asymmetricVersion)) {
             case "1.5.1" -> "1.3.0".equals(sos) || "1.3.2".equals(sos);
-            case "1.5.3" -> "1.3.3".equals(sos);
+            case "1.5.3", "1.5.4" -> "1.3.3".equals(sos) || "1.3.4".equals(sos);
             default -> false;
         };
     }
@@ -34,7 +38,7 @@ public final class CraterSosCompatibility {
         Version asymmetric = parsedRelease(asymmetricVersion);
         if (ASYMMETRIC_152.equals(asymmetric)) {
             return "Shadowed Hearts is incompatible with Asymmetric Battles " + asymmetricVersion + ". "
-                    + (sosVersion == null ? "Use Asymmetric Battles 1.5.1 or 1.5.3." : SUPPORTED_PAIRS);
+                    + (sosVersion == null ? "Use Asymmetric Battles 1.5.1, 1.5.3, or 1.5.4." : SUPPORTED_PAIRS);
         }
         if (sosVersion == null) return null;
         if (asymmetricVersion == null) {

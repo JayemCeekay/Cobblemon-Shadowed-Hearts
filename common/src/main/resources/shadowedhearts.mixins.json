@@ -73,6 +73,7 @@
     "MixinCraterHowlTurn",
     "MixinCraterHowlStatus",
     "sos.MixinCraterSosEligibility",
+    "sos.MixinCraterSosDimensionEligibility",
     "sos.MixinCraterSosRoll",
     "sos.MixinCraterSosSpawn",
     "MixinDeferredSnagDelivery",

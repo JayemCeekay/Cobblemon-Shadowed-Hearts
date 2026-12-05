@@ -46,7 +46,7 @@ public abstract class MixinCraterSosSpawn {
         });
     }
 
-    // SOS 1.3.0 dispatches spawns in postActionEffect, while 1.3.2 and 1.3.3 use runActionEffect.
+    // SOS 1.3.0 dispatches spawns in postActionEffect. Later supported versions use runActionEffect.
     @WrapOperation(method = {"lambda$postActionEffect$7", "lambda$runActionEffect$8"}, at = @At(value = "INVOKE",
             target = "Lcom/necro/sos/encounters/common/api/SOSManager;rollSpawn"), require = 1, allow = 1)
     private Pokemon shadowedhearts$chooseResponder(@Coerce Object manager, ServerPlayer player, PokemonEntity caller,

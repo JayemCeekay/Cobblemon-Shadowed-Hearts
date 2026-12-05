@@ -29,7 +29,8 @@ public class ShadowedHeartsMixinConfigPlugin implements IMixinConfigPlugin {
         }
         if (mixinClassName.startsWith("com.jayemceekay.shadowedhearts.mixin.sos.")) {
             String sos = modVersion(CraterSosCompatibility.MOD_ID);
-            if (mixinClassName.endsWith(".MixinCraterSosEligibility")) return sos != null;
+            if (mixinClassName.endsWith(".MixinCraterSosDimensionEligibility")) return CraterSosCompatibility.hasDimensionBlacklist(sos);
+            if (mixinClassName.endsWith(".MixinCraterSosEligibility")) return sos != null && !CraterSosCompatibility.hasDimensionBlacklist(sos);
             return CraterSosCompatibility.supports(modVersion(CraterSosCompatibility.ASYMMETRIC_MOD_ID), sos);
         }
         if (mixinClassName.startsWith("com.jayemceekay.shadowedhearts.mixin.horde.")) {

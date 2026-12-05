@@ -26,14 +26,13 @@ public abstract class MixinShowdownMoveset {
     @Inject(method = "setGimmickMapping", at = @At("HEAD"), cancellable = true)
     private void shadowedhearts$safeSetGimmickMapping(CallbackInfoReturnable<Unit> cir) {
         List<InBattleGimmickMove> gimmickMoves = canZMove != null ? canZMove : maxMoves;
-        if (gimmickMoves != null && moves != null) {
+        if (moves != null) {
             int gimmickIndex = 0;
             for (InBattleMove move : moves) {
                 if (move == null) continue;
-                if (gimmickIndex < gimmickMoves.size()) {
-                    move.setGimmickMove(gimmickMoves.get(gimmickIndex));
-                    gimmickIndex++;
-                }
+                move.setGimmickMove(gimmickMoves != null && gimmickIndex < gimmickMoves.size()
+                        ? gimmickMoves.get(gimmickIndex) : null);
+                gimmickIndex++;
             }
         }
         cir.cancel();

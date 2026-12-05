@@ -56,16 +56,25 @@ public abstract class MixinRequestInstruction {
             var moveset = reqMovesets.get(i);
             if (moveset == null) continue;
 
-            // RCT chooses from this request before Mega Showdown applies the form to the field entity.
             IShadowConfig cfg = ShadowedHeartsConfigs.getInstance().getShadowConfig();
+            boolean blockZMoves = !cfg.shadowCanUseZMoves() && moveset.getCanZMove() != null;
+            boolean blockDynamax = !cfg.shadowCanDynamax() && moveset.getCanDynamax();
             if (!cfg.shadowCanMegaEvolve()) moveset.blockGimmick(ShowdownMoveset.Gimmick.MEGA_EVOLUTION);
-            if (actorType != ActorType.PLAYER || moveset.getMoves() == null) continue;
-
             if (!cfg.shadowCanUltraBurst()) moveset.blockGimmick(ShowdownMoveset.Gimmick.ULTRA_BURST);
-            if (!cfg.shadowCanUseZMoves()) moveset.blockGimmick(ShowdownMoveset.Gimmick.Z_POWER);
-            if (!cfg.shadowCanDynamax()) moveset.blockGimmick(ShowdownMoveset.Gimmick.DYNAMAX);
+            if (blockZMoves) moveset.blockGimmick(ShowdownMoveset.Gimmick.Z_POWER);
+            if (blockDynamax) {
+                // With canDynamax false, Cobblemon treats a remaining Max list as already Dynamaxed.
+                if (actorType == ActorType.NPC) moveset.setMaxMoves(null);
+                moveset.blockGimmick(ShowdownMoveset.Gimmick.DYNAMAX);
+            }
             if (!cfg.shadowCanTerastallize()) moveset.blockGimmick(ShowdownMoveset.Gimmick.TERASTALLIZATION);
 
+            if (actorType == ActorType.NPC) {
+                // The AI reads the server-side variants attached to the moves during deserialization.
+                if (blockZMoves || blockDynamax) moveset.setGimmickMapping();
+                continue;
+            }
+            if (moveset.getMoves() == null) continue;
             for (var m : moveset.getMoves()) {
                 if (m == null) continue;
                 String id = m.getId();
